@@ -372,7 +372,6 @@ export function CheckinClient({ show }: { show: Show }) {
                     </Label>
                     <Input
                       id={`dmg-${it.id}`}
-                      placeholder="Ej: módulo quemado, parlante desconado, ficha PowerCON rota..."
                       value={r.damageNotes}
                       onChange={(e) =>
                         updateRow(it.id, it.pending, { damageNotes: e.target.value })
@@ -437,7 +436,6 @@ export function CheckinClient({ show }: { show: Show }) {
           <Label htmlFor="ci-notes">Observaciones de actualización / regreso (opcional)</Label>
           <Textarea
             id="ci-notes"
-            placeholder="Detalle de la descarga, camión, remito firmado, faltantes..."
             value={generalNotes}
             onChange={(e) => setGeneralNotes(e.target.value)}
           />

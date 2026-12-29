@@ -49,92 +49,21 @@ function verifyPassword(password: string, stored: string): boolean {
   return derived.length === storedBuf.length && timingSafeEqual(derived, storedBuf);
 }
 
-function hoursFromNow(hours: number): string {
-  return new Date(Date.now() + hours * 3600 * 1000).toISOString();
-}
-
 function createInitialDb(): DemoDb {
   const adminId = "11111111-1111-4111-8111-111111111111";
   const operId = "22222222-2222-4222-8222-222222222222";
   const nowIso = new Date().toISOString();
 
-  const eq = (
-    id: string,
-    name: string,
-    category: EquipmentCategory,
-    sku_or_code: string,
-    tracking_type: TrackingType,
-    qty_total: number,
-    qty_available: number,
-    qty_out: number,
-    qty_damaged: number,
-    extra: { batch_code?: string | null; serial_number?: string | null; notes?: string | null } = {}
-  ): EquipmentItem => ({
-    id,
-    name,
-    category,
-    sku_or_code,
-    batch_code: extra.batch_code ?? null,
-    serial_number: extra.serial_number ?? null,
-    tracking_type,
-    qty_total,
-    qty_available,
-    qty_out,
-    qty_damaged,
-    notes: extra.notes ?? null,
-    is_active: true,
-    created_at: hoursFromNow(-24 * 60),
-    updated_at: nowIso,
-  });
-
-  const ids = {
-    ledP39: "a1000001-0000-4000-8000-000000000001",
-    ledP26: "a1000001-0000-4000-8000-000000000002",
-    novastar: "a1000001-0000-4000-8000-000000000003",
-    vx1000: "a1000001-0000-4000-8000-000000000004",
-    atem: "a1000001-0000-4000-8000-000000000005",
-    resolume: "a1000001-0000-4000-8000-000000000006",
-    sdiConv: "a1000001-0000-4000-8000-000000000007",
-    topK2: "a1000001-0000-4000-8000-000000000008",
-    monQsc: "a1000001-0000-4000-8000-000000000009",
-    sub1: "a1000001-0000-4000-8000-000000000010",
-    sub2: "a1000001-0000-4000-8000-000000000011",
-    evEtx: "a1000001-0000-4000-8000-000000000012",
-    wing: "a1000001-0000-4000-8000-000000000013",
-    yamaha: "a1000001-0000-4000-8000-000000000014",
-    powersoft: "a1000001-0000-4000-8000-000000000015",
-    bumper: "a1000001-0000-4000-8000-000000000016",
-    clamps: "a1000001-0000-4000-8000-000000000017",
-    eslingas: "a1000001-0000-4000-8000-000000000018",
-    pwrcon: "a1000001-0000-4000-8000-000000000019",
-    speakon: "a1000001-0000-4000-8000-000000000020",
-    xlr: "a1000001-0000-4000-8000-000000000021",
-    caseLed: "a1000001-0000-4000-8000-000000000022",
-  };
-
-  const showLate = "c3000001-0000-4000-8000-000000000001";
-  const showToday = "c3000001-0000-4000-8000-000000000002";
-  const showOkTime = "c3000001-0000-4000-8000-000000000003";
-  const showClosed = "c3000001-0000-4000-8000-000000000004";
-
-  // Asegurar que "Vence Hoy" quede dentro del mismo día calendario actual
-  const todayTarget = new Date();
-  if (todayTarget.getHours() >= 22) {
-    todayTarget.setHours(23, 55, 0, 0);
-  } else {
-    todayTarget.setHours(todayTarget.getHours() + 2, 30, 0, 0);
-  }
-
   return {
-    next_remito: 1005,
+    next_remito: 1,
     users: [
       {
         id: adminId,
         full_name: "Martín Gómez",
         email: "admin@avdeposito.com",
         role: "admin",
-        created_at: hoursFromNow(-24 * 60),
-        last_sign_in_at: hoursFromNow(-1),
+        created_at: nowIso,
+        last_sign_in_at: null,
         password_hash: hashPassword("AdminAV2026!"),
       },
       {
@@ -142,205 +71,17 @@ function createInitialDb(): DemoDb {
         full_name: "David Markiewicz",
         email: "david@avdeposito.com",
         role: "operador",
-        created_at: hoursFromNow(-24 * 30),
-        last_sign_in_at: hoursFromNow(-4),
+        created_at: nowIso,
+        last_sign_in_at: null,
         password_hash: hashPassword("OperadorAV2026!"),
       },
     ],
-    equipment_items: [
-      eq(ids.ledP39, "Gabinete LED P3.91 Outdoor 50x100cm", "paneles_led", "LED-P391-OUT", "bulk", 48, 25, 22, 1, { batch_code: "BATCH-2025-A", notes: "Calibración NovaLCT Lote A - SMD1921 IP65" }),
-      eq(ids.ledP26, "Gabinete LED P2.60 Indoor 50x50cm", "paneles_led", "LED-P260-IN", "bulk", 32, 24, 8, 0, { batch_code: "BATCH-2026-C", notes: "Curvable +/-5° para escenografía corporativa" }),
-      eq(ids.novastar, "Procesador Video NovaStar VX400 #01", "video", "VID-VX400-01", "unit", 1, 0, 1, 0, { serial_number: "NV-400-88321", notes: "Firmware v1.4.2 - Incluye rack ears" }),
-      eq(ids.vx1000, "Procesador Video NovaStar VX1000 #02", "video", "VID-VX1000-02", "unit", 1, 1, 0, 0, { serial_number: "NV-1000-99104", notes: "Hasta 6.5M píxeles - 10 puertos Ethernet" }),
-      eq(ids.atem, "Switcher Blackmagic ATEM Television Studio HD8", "video", "VID-ATEM-HD8", "unit", 1, 1, 0, 0, { serial_number: "BM-HD8-55012", notes: "En flight case con monitor de previo" }),
-      eq(ids.resolume, "Media Server Resolume Arena Rack #01", "video", "VID-RES-01", "unit", 1, 0, 1, 0, { serial_number: "RES-RTX4080-01", notes: "RTX 4080 + 2x SDI DeckLink 8K" }),
-      eq(ids.sdiConv, "Conversor Micro SDI a HDMI 3G", "video", "VID-CONV-SDI", "bulk", 10, 8, 2, 0, { notes: "Con fuente USB-C incluida" }),
-      eq(ids.topK2, "Parlante Activo RCF HDL 20-A Line Array", "audio_parlantes", "AUD-RCF-HDL20", "bulk", 12, 8, 4, 0, { notes: "Cajas de 2 en dolly" }),
-      eq(ids.monQsc, "Monitor de Piso Activo QSC K12.2 #01", "audio_parlantes", "AUD-QSCK12-01", "unit", 1, 1, 0, 0, { serial_number: "QSC-K12-44019", notes: "Incluye funda acolchada" }),
-      eq(ids.sub1, "Subwoofer Activo JBL SRX828SP #01", "audio_parlantes", "AUD-SUB-828-01", "unit", 1, 0, 1, 0, { serial_number: "JBL-828-71001", notes: "Doble 18 pulgadas - Con ruedas" }),
-      eq(ids.sub2, "Subwoofer Activo JBL SRX828SP #02", "audio_parlantes", "AUD-SUB-828-02", "unit", 1, 0, 1, 0, { serial_number: "JBL-828-71002", notes: "Doble 18 pulgadas - Con ruedas" }),
-      eq(ids.evEtx, "Parlante Activo Electro-Voice ETX-15P", "audio_parlantes", "AUD-EV-ETX15", "bulk", 6, 4, 2, 0, { notes: "Ideal refuerzo lateral o DJ booth" }),
-      eq(ids.wing, "Consola Digital Behringer Wing #01", "consolas_potencias", "CON-WING-01", "unit", 1, 0, 1, 0, { serial_number: "BH-WNG-20411", notes: "Con stagebox S32 y cable Cat6 50m" }),
-      eq(ids.yamaha, "Consola Digital Yamaha QL5 #01", "consolas_potencias", "CON-QL5-01", "unit", 1, 1, 0, 0, { serial_number: "YM-QL5-11982", notes: "Con Dante Card configurada" }),
-      eq(ids.powersoft, "Potencia Powersoft X4 Dante #01", "consolas_potencias", "POT-PSX4-01", "unit", 1, 1, 0, 0, { serial_number: "PS-X4-30918", notes: "4 canales DSP" }),
-      eq(ids.bumper, "Bumper de Colgado LED 50cm Single", "rigging", "RIG-BMP-LED50", "bulk", 16, 10, 6, 0, { batch_code: "RIG-2025", notes: "Certificación carga 500kg" }),
-      eq(ids.clamps, "Clamp Trigger Aliscaf 50mm Negro", "rigging", "RIG-CLMP-50", "bulk", 60, 44, 16, 0, { notes: "En cajón plástico azul" }),
-      eq(ids.eslingas, "Eslinga de Acero Seguridad 3mm x 1m", "rigging", "RIG-ESL-1M", "bulk", 40, 32, 8, 0, { notes: "Mosquetón con rosca" }),
-      eq(ids.pwrcon, "Cable PowerCON Azul/Blanco 10m Link", "cableado", "CAB-PWC-10M", "bulk", 50, 33, 16, 1, { notes: "Sección 3x2.5mm - Taller: 1 ficha quebrada" }),
-      eq(ids.speakon, "Cable Speakon Neutrik NL4 15m", "cableado", "CAB-SPK-15M", "bulk", 30, 22, 8, 0, { notes: "Manguera taller 4x2.5mm" }),
-      eq(ids.xlr, "Cable XLR Canon-Canon 10m", "cableado", "CAB-XLR-10M", "bulk", 60, 42, 18, 0, { notes: "Neutrik original" }),
-      eq(ids.caseLed, "Flight Case LED x6 Gabinetes 50x100", "flight_cases", "FC-LED-6X", "bulk", 8, 4, 4, 0, { notes: "Con ruedas giratorias con freno" }),
-    ],
-    kits: [
-      {
-        id: "b2000001-0000-4000-8000-000000000001",
-        name: "Kit Pantalla LED 4x2m P3.91",
-        description: "8 gabinetes 50x100cm, 4 bumpers, 8 links PowerCON y 1 flight case.",
-        created_at: hoursFromNow(-24 * 45),
-      },
-      {
-        id: "b2000001-0000-4000-8000-000000000002",
-        name: "Kit Audio PA Mediano",
-        description: "4 tops line array HDL 20-A, 2 subs JBL 828, 6 cables Speakon y 10 XLR.",
-        created_at: hoursFromNow(-24 * 40),
-      },
-      {
-        id: "b2000001-0000-4000-8000-000000000003",
-        name: "Kit Control & Switching Video",
-        description: "Switcher ATEM HD8, 2 conversores SDI-HDMI y 4 cables XLR audio embebido.",
-        created_at: hoursFromNow(-24 * 20),
-      },
-    ],
-    kit_items: [
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000001", equipment_id: ids.ledP39, quantity: 8 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000001", equipment_id: ids.bumper, quantity: 4 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000001", equipment_id: ids.pwrcon, quantity: 8 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000001", equipment_id: ids.caseLed, quantity: 1 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000002", equipment_id: ids.topK2, quantity: 4 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000002", equipment_id: ids.sub1, quantity: 1 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000002", equipment_id: ids.sub2, quantity: 1 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000002", equipment_id: ids.speakon, quantity: 6 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000002", equipment_id: ids.xlr, quantity: 10 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000003", equipment_id: ids.atem, quantity: 1 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000003", equipment_id: ids.sdiConv, quantity: 2 },
-      { id: randomUUID(), kit_id: "b2000001-0000-4000-8000-000000000003", equipment_id: ids.xlr, quantity: 4 },
-    ],
-    shows: [
-      {
-        id: showLate,
-        remito_number: 1002,
-        event_name: "Festival Río Electrónico",
-        venue: "Costanera Norte - Escenario B",
-        responsible_name: "Diego Morales",
-        checkout_at: hoursFromNow(-72),
-        expected_return_at: hoursFromNow(-28),
-        actual_return_at: null,
-        status: "en_curso",
-        notes: "Retiro en camión Iveco patente AG-441-KD. Llamar a producción antes de descargar.",
-        created_by: adminId,
-        created_by_name: "Martín Gómez",
-        created_at: hoursFromNow(-72),
-        updated_at: hoursFromNow(-72),
-      },
-      {
-        id: showToday,
-        remito_number: 1003,
-        event_name: "Convención Anual FinTech",
-        venue: "Hotel Hilton Puerto Madero",
-        responsible_name: "Sofía Herrera",
-        checkout_at: hoursFromNow(-20),
-        expected_return_at: todayTarget.toISOString(),
-        actual_return_at: null,
-        status: "en_curso",
-        notes: "Desarme pactado al finalizar el cierre.",
-        created_by: operId,
-        created_by_name: "David Markiewicz",
-        created_at: hoursFromNow(-20),
-        updated_at: hoursFromNow(-20),
-      },
-      {
-        id: showOkTime,
-        remito_number: 1004,
-        event_name: "Gala Deportiva Nocturna",
-        venue: "Estadio Obras Sanitarias",
-        responsible_name: "Tomás Vega",
-        checkout_at: hoursFromNow(-24),
-        expected_return_at: hoursFromNow(72),
-        actual_return_at: hoursFromNow(-2),
-        status: "devolucion_parcial",
-        notes: "Ya volvió el refuerzo lateral de monitores. Resta retirar pantalla y rigging.",
-        created_by: operId,
-        created_by_name: "David Markiewicz",
-        created_at: hoursFromNow(-24),
-        updated_at: hoursFromNow(-2),
-      },
-      {
-        id: showClosed,
-        remito_number: 1001,
-        event_name: "Lanzamiento Producto Aura",
-        venue: "Usina del Arte",
-        responsible_name: "Nicolás Benítez",
-        checkout_at: hoursFromNow(-240),
-        expected_return_at: hoursFromNow(-192),
-        actual_return_at: hoursFromNow(-191),
-        status: "cerrado_ok",
-        notes: "Devolución completa. Un gabinete LED y un PowerCON ingresaron a taller.",
-        created_by: adminId,
-        created_by_name: "Martín Gómez",
-        created_at: hoursFromNow(-240),
-        updated_at: hoursFromNow(-191),
-      },
-    ],
-    show_items: [
-      // Show Atrasado
-      { id: randomUUID(), show_id: showLate, equipment_id: ids.ledP39, qty_out: 16, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showLate, equipment_id: ids.novastar, qty_out: 1, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showLate, equipment_id: ids.bumper, qty_out: 4, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showLate, equipment_id: ids.pwrcon, qty_out: 10, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showLate, equipment_id: ids.caseLed, qty_out: 3, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showLate, equipment_id: ids.clamps, qty_out: 10, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      // Show Vence Hoy
-      { id: randomUUID(), show_id: showToday, equipment_id: ids.ledP26, qty_out: 8, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showToday, equipment_id: ids.resolume, qty_out: 1, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showToday, equipment_id: ids.sdiConv, qty_out: 2, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showToday, equipment_id: ids.wing, qty_out: 1, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showToday, equipment_id: ids.topK2, qty_out: 4, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showToday, equipment_id: ids.sub1, qty_out: 1, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showToday, equipment_id: ids.sub2, qty_out: 1, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showToday, equipment_id: ids.speakon, qty_out: 6, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showToday, equipment_id: ids.xlr, qty_out: 12, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      // Show En Tiempo (Devolución Parcial)
-      { id: randomUUID(), show_id: showOkTime, equipment_id: ids.ledP39, qty_out: 6, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showOkTime, equipment_id: ids.bumper, qty_out: 2, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showOkTime, equipment_id: ids.clamps, qty_out: 6, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showOkTime, equipment_id: ids.eslingas, qty_out: 8, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showOkTime, equipment_id: ids.pwrcon, qty_out: 6, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showOkTime, equipment_id: ids.caseLed, qty_out: 1, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showOkTime, equipment_id: ids.speakon, qty_out: 2, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showOkTime, equipment_id: ids.xlr, qty_out: 6, qty_returned_ok: 0, qty_returned_damaged: 0, damage_notes: null },
-      { id: randomUUID(), show_id: showOkTime, equipment_id: ids.evEtx, qty_out: 4, qty_returned_ok: 2, qty_returned_damaged: 0, damage_notes: null },
-      // Show Cerrado OK
-      { id: randomUUID(), show_id: showClosed, equipment_id: ids.ledP39, qty_out: 8, qty_returned_ok: 7, qty_returned_damaged: 1, damage_notes: "Módulo LED esquina inferior quemado" },
-      { id: randomUUID(), show_id: showClosed, equipment_id: ids.pwrcon, qty_out: 8, qty_returned_ok: 7, qty_returned_damaged: 1, damage_notes: "Ficha PowerCON chasis quebrada" },
-    ],
-    stock_movements: [
-      {
-        id: randomUUID(), equipment_id: ids.ledP39, show_id: showClosed, movement_type: "EGRESO", quantity: 8,
-        notes: 'Egreso a show "Lanzamiento Producto Aura"', created_by: adminId, created_by_name: "Martín Gómez", created_at: hoursFromNow(-240),
-      },
-      {
-        id: randomUUID(), equipment_id: ids.ledP39, show_id: showClosed, movement_type: "INGRESO_OK", quantity: 7,
-        notes: "Devolución OK desde Usina del Arte", created_by: adminId, created_by_name: "Martín Gómez", created_at: hoursFromNow(-191),
-      },
-      {
-        id: randomUUID(), equipment_id: ids.ledP39, show_id: showClosed, movement_type: "INGRESO_ROTO", quantity: 1,
-        notes: 'Falla reportada en "Lanzamiento Producto Aura": Módulo LED esquina inferior quemado', created_by: adminId, created_by_name: "Martín Gómez", created_at: hoursFromNow(-191),
-      },
-      {
-        id: randomUUID(), equipment_id: ids.pwrcon, show_id: showClosed, movement_type: "INGRESO_ROTO", quantity: 1,
-        notes: 'Falla reportada en "Lanzamiento Producto Aura": Ficha PowerCON chasis quebrada', created_by: adminId, created_by_name: "Martín Gómez", created_at: hoursFromNow(-191),
-      },
-      {
-        id: randomUUID(), equipment_id: ids.ledP39, show_id: showLate, movement_type: "EGRESO", quantity: 16,
-        notes: 'Egreso a show "Festival Río Electrónico" - Retira: Diego Morales', created_by: adminId, created_by_name: "Martín Gómez", created_at: hoursFromNow(-72),
-      },
-      {
-        id: randomUUID(), equipment_id: ids.novastar, show_id: showLate, movement_type: "EGRESO", quantity: 1,
-        notes: 'Egreso a show "Festival Río Electrónico" - Retira: Diego Morales', created_by: adminId, created_by_name: "Martín Gómez", created_at: hoursFromNow(-72),
-      },
-      {
-        id: randomUUID(), equipment_id: ids.wing, show_id: showToday, movement_type: "EGRESO", quantity: 1,
-        notes: 'Egreso a show "Convención Anual FinTech" - Retira: Sofía Herrera', created_by: operId, created_by_name: "David Markiewicz", created_at: hoursFromNow(-20),
-      },
-      {
-        id: randomUUID(), equipment_id: ids.topK2, show_id: showToday, movement_type: "EGRESO", quantity: 4,
-        notes: 'Egreso a show "Convención Anual FinTech" - Retira: Sofía Herrera', created_by: operId, created_by_name: "David Markiewicz", created_at: hoursFromNow(-20),
-      },
-      {
-        id: randomUUID(), equipment_id: ids.evEtx, show_id: showOkTime, movement_type: "INGRESO_OK", quantity: 2,
-        notes: "Devolución parcial desde Estadio Obras Sanitarias", created_by: operId, created_by_name: "David Markiewicz", created_at: hoursFromNow(-2),
-      },
-    ],
+    equipment_items: [],
+    kits: [],
+    kit_items: [],
+    shows: [],
+    show_items: [],
+    stock_movements: [],
   };
 }
 

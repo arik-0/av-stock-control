@@ -1,5 +1,6 @@
 /**
  * Script de verificación de reglas de negocio sobre demoStore (mismas invariantes que schema.sql).
+ * Parte del estado inicial limpio (solo usuarios), crea sus propios datos temporales y resetea al final.
  * Ejecutar: npx tsx scripts/verify-rules.ts
  */
 import assert from "node:assert/strict";
@@ -18,39 +19,66 @@ mod._load = function (request: string, parent: unknown, isMain: boolean) {
 async function run() {
   const { demoStore } = await import("../src/lib/data/demo-store");
   const { getPunctualityInfo } = await import("../src/lib/dates");
-  console.log("=== Verificando reglas de negocio de Depósito AV ===");
+
+  console.log("=== Verificando reglas de negocio de Marti Grupo S.R.L ===");
   demoStore.reset();
 
-  // 1. Verificar balance inicial de todos los equipos
-  const initialEq = demoStore.listEquipment();
-  for (const eq of initialEq) {
-    assert.equal(
-      eq.qty_total,
-      eq.qty_available + eq.qty_out + eq.qty_damaged,
-      `Desbalance inicial en ${eq.sku_or_code}`
-    );
-  }
-  console.log("✔ Balance inicial OK en", initialEq.length, "equipos.");
+  // 1. Verificar estado inicial limpio (solo usuarios, sin datos ficticios)
+  assert.equal(demoStore.listEquipment().length, 0, "No deben existir equipos de seed");
+  assert.equal(demoStore.listKits().length, 0, "No deben existir kits de seed");
+  assert.equal(demoStore.listShows().length, 0, "No deben existir eventos de seed");
+  assert.equal(demoStore.listMovements().length, 0, "No deben existir movimientos de seed");
+  assert.equal(demoStore.listUsers().length, 2, "Deben existir los 2 usuarios iniciales");
+  console.log("✔ Estado inicial limpio (2 usuarios, 0 datos ficticios) OK.");
 
   // 2. Verificar cálculo de puntualidad (Atrasado / Vence Hoy / En Tiempo)
-  const shows = demoStore.listShows();
-  const statuses = shows.map((s) => getPunctualityInfo(s.expected_return_at, s.status).status);
-  assert.ok(statuses.includes("atrasado"), "Debe existir un show atrasado en seed");
-  assert.ok(statuses.includes("vence_hoy"), "Debe existir un show que vence hoy en seed");
-  assert.ok(statuses.includes("en_tiempo"), "Debe existir un show en tiempo en seed");
+  const now = new Date();
+  const lateDate = new Date(now.getTime() - 2 * 3600 * 1000).toISOString();
+  const todayDate = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    23,
+    59,
+    0,
+    0
+  ).toISOString();
+  const futureDate = new Date(now.getTime() + 48 * 3600 * 1000).toISOString();
+  assert.equal(getPunctualityInfo(lateDate, "en_curso", now).status, "atrasado");
+  assert.equal(
+    getPunctualityInfo(todayDate, "en_curso", new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0)).status,
+    "vence_hoy"
+  );
+  assert.equal(getPunctualityInfo(futureDate, "en_curso", now).status, "en_tiempo");
   console.log("✔ Cálculo de puntualidad (Atrasado / Vence Hoy / En Tiempo) OK.");
 
   const admin = demoStore.authenticate("admin@avdeposito.com", "AdminAV2026!");
   assert.ok(admin && admin.role === "admin", "Login admin debe funcionar");
+  const david = demoStore.authenticate("david@avdeposito.com", "OperadorAV2026!");
+  assert.ok(david && david.role === "operador", "Login operador David debe funcionar");
+
+  // Equipos de prueba temporales para validar las reglas
+  const led = demoStore.createEquipment({
+    name: "Gabinete LED Test",
+    category: "paneles_led",
+    sku_or_code: "LED-TEST-01",
+    tracking_type: "bulk",
+    qty_total: 20,
+  });
+  const pwr = demoStore.createEquipment({
+    name: "Cable PowerCON Test",
+    category: "cableado",
+    sku_or_code: "CAB-TEST-01",
+    tracking_type: "bulk",
+    qty_total: 10,
+  });
 
   // 3. Rechazar egreso con expected_return_at < checkout_at
-  const led = initialEq.find((e) => e.sku_or_code === "LED-P391-OUT")!;
-  const now = new Date();
   const past = new Date(now.getTime() - 3600 * 1000);
   assert.throws(
     () =>
       demoStore.processCheckout(admin, {
-        event_name: "Show Fecha Inválida",
+        event_name: "Evento Fecha Inválida",
         venue: "Venue Test",
         responsible_name: "Tester",
         checkout_at: now.toISOString(),
@@ -65,7 +93,7 @@ async function run() {
   assert.throws(
     () =>
       demoStore.processCheckout(admin, {
-        event_name: "Show Exceso Stock",
+        event_name: "Evento Exceso Stock",
         venue: "Venue Test",
         responsible_name: "Tester",
         checkout_at: now.toISOString(),
@@ -76,7 +104,7 @@ async function run() {
   );
   console.log("✔ Rechazo de egreso con stock insuficiente OK.");
 
-  // 5. Egreso válido descuenta En Depósito y suma En Show
+  // 5. Egreso válido descuenta En Depósito y suma En Evento
   const tempOp = demoStore.createUser({
     full_name: "Operador Temporal",
     email: "temp@avdeposito.com",
@@ -84,28 +112,31 @@ async function run() {
     role: "operador",
   });
   const showId = demoStore.processCheckout(tempOp, {
-    event_name: "Show Verificación",
+    event_name: "Evento Verificación",
     venue: "Estadio Test",
     responsible_name: "Carlos Ruiz",
     checkout_at: now.toISOString(),
     expected_return_at: new Date(now.getTime() + 48 * 3600 * 1000).toISOString(),
-    items: [{ equipment_id: led.id, quantity: 5 }],
+    items: [
+      { equipment_id: led.id, quantity: 5 },
+      { equipment_id: pwr.id, quantity: 2 },
+    ],
   });
   const afterOut = demoStore.listEquipment().find((e) => e.id === led.id)!;
-  assert.equal(afterOut.qty_available, led.qty_available - 5);
-  assert.equal(afterOut.qty_out, led.qty_out + 5);
-  console.log("✔ Egreso descuenta En Depósito y suma En Show OK.");
+  assert.equal(afterOut.qty_available, 15);
+  assert.equal(afterOut.qty_out, 5);
+  console.log("✔ Egreso descuenta En Depósito y suma En Evento OK.");
 
   // 6. Devolución rota exige nota de falla
   const createdShow = demoStore.getShowById(showId)!;
-  const showItem = createdShow.items![0];
+  const ledShowItem = createdShow.items!.find((i) => i.equipment_id === led.id)!;
   assert.throws(
     () =>
       demoStore.processCheckin(tempOp, {
         show_id: showId,
         items: [
           {
-            show_item_id: showItem.id,
+            show_item_id: ledShowItem.id,
             add_returned_ok: 2,
             add_returned_damaged: 1,
             damage_notes: "   ",
@@ -116,12 +147,12 @@ async function run() {
   );
   console.log("✔ Nota de falla obligatoria en ingreso roto OK.");
 
-  // 7. Devolución parcial (2 OK, 1 Roto, quedan 2 pendientes)
+  // 7. Devolución parcial (2 OK, 1 Roto, quedan 2 LED + 2 PWR pendientes)
   const partialRes = demoStore.processCheckin(tempOp, {
     show_id: showId,
     items: [
       {
-        show_item_id: showItem.id,
+        show_item_id: ledShowItem.id,
         add_returned_ok: 2,
         add_returned_damaged: 1,
         damage_notes: "Fuente quemada",
@@ -129,24 +160,24 @@ async function run() {
     ],
   });
   assert.equal(partialRes.status, "devolucion_parcial");
-  assert.equal(partialRes.pending_units, 2);
+  assert.equal(partialRes.pending_units, 4);
   const afterPartial = demoStore.listEquipment().find((e) => e.id === led.id)!;
-  assert.equal(afterPartial.qty_available, led.qty_available - 3);
-  assert.equal(afterPartial.qty_out, led.qty_out + 2);
-  assert.equal(afterPartial.qty_damaged, led.qty_damaged + 1);
+  assert.equal(afterPartial.qty_available, 17);
+  assert.equal(afterPartial.qty_out, 2);
+  assert.equal(afterPartial.qty_damaged, 1);
   console.log("✔ Devolución parcial (OK -> Depósito, Roto -> Taller) OK.");
 
-  // 8. Cierre con faltantes (1 OK, 1 Faltante)
+  // 8. Cierre con faltantes (1 OK, 1 Faltante en LED; 2 Faltantes en PWR)
   const missingRes = demoStore.processCheckin(tempOp, {
     show_id: showId,
     close_with_missing: true,
-    items: [{ show_item_id: showItem.id, add_returned_ok: 1, add_returned_damaged: 0 }],
+    items: [{ show_item_id: ledShowItem.id, add_returned_ok: 1, add_returned_damaged: 0 }],
     notes: "Faltó 1 gabinete en camión",
   });
   assert.equal(missingRes.status, "cerrado_faltantes");
-  assert.equal(missingRes.missing_closed_units, 1);
+  assert.equal(missingRes.missing_closed_units, 3);
   const afterClose = demoStore.listEquipment().find((e) => e.id === led.id)!;
-  assert.equal(afterClose.qty_total, led.qty_total - 1);
+  assert.equal(afterClose.qty_total, 19);
   assert.equal(
     afterClose.qty_total,
     afterClose.qty_available + afterClose.qty_out + afterClose.qty_damaged
@@ -156,8 +187,8 @@ async function run() {
   // 9. Reparación en taller mueve de En Taller -> En Depósito
   demoStore.resolveRepair(admin, led.id, 1, "Fuente reemplazada");
   const afterRepair = demoStore.listEquipment().find((e) => e.id === led.id)!;
-  assert.equal(afterRepair.qty_damaged, afterClose.qty_damaged - 1);
-  assert.equal(afterRepair.qty_available, afterClose.qty_available + 1);
+  assert.equal(afterRepair.qty_damaged, 0);
+  assert.equal(afterRepair.qty_available, 19);
   console.log("✔ Reparación en taller -> En Depósito OK.");
 
   // 10. Bloqueo auto-eliminación admin y último admin
@@ -178,38 +209,51 @@ async function run() {
   console.log("✔ Preservación de auditoría tras eliminar usuario OK.");
 
   // 12. ABM Equipos: edición y ajuste de qty_total genera AJUSTE_STOCK
-  const pwr = demoStore.listEquipment().find((e) => e.sku_or_code === "CAB-PWC-10M")!;
-  const committedPwr = pwr.qty_out + pwr.qty_damaged;
+  const pwr2 = demoStore.createEquipment({
+    name: "PowerCON Lock",
+    category: "cableado",
+    sku_or_code: "CAB-LOCK-01",
+    tracking_type: "bulk",
+    qty_total: 10,
+  });
+  demoStore.processCheckout(admin, {
+    event_name: "Evento Lock",
+    venue: "Venue",
+    responsible_name: "Admin",
+    checkout_at: now.toISOString(),
+    expected_return_at: futureDate,
+    items: [{ equipment_id: pwr2.id, quantity: 3 }],
+  });
   assert.throws(
     () =>
-      demoStore.updateEquipment(admin, pwr.id, {
-        name: pwr.name,
-        category: pwr.category,
-        sku_or_code: pwr.sku_or_code,
-        tracking_type: pwr.tracking_type,
-        qty_total: committedPwr - 1,
+      demoStore.updateEquipment(admin, pwr2.id, {
+        name: pwr2.name,
+        category: pwr2.category,
+        sku_or_code: pwr2.sku_or_code,
+        tracking_type: pwr2.tracking_type,
+        qty_total: 2,
       }),
     /no puede ser menor a las unidades comprometidas/i
   );
-  const updatedPwr = demoStore.updateEquipment(admin, pwr.id, {
-    name: `${pwr.name} (Reforzado)`,
-    category: pwr.category,
-    sku_or_code: pwr.sku_or_code,
-    tracking_type: pwr.tracking_type,
-    qty_total: pwr.qty_total + 5,
+  const updatedPwr = demoStore.updateEquipment(admin, pwr2.id, {
+    name: `${pwr2.name} (Reforzado)`,
+    category: pwr2.category,
+    sku_or_code: pwr2.sku_or_code,
+    tracking_type: pwr2.tracking_type,
+    qty_total: 15,
     notes: "Ingreso compra 5 cables",
   });
-  assert.equal(updatedPwr.qty_total, pwr.qty_total + 5);
-  assert.equal(updatedPwr.qty_available, pwr.qty_available + 5);
+  assert.equal(updatedPwr.qty_total, 15);
+  assert.equal(updatedPwr.qty_available, 12);
   const adjMov = demoStore
     .listMovements()
-    .find((m) => m.equipment_id === pwr.id && m.movement_type === "AJUSTE_STOCK");
+    .find((m) => m.equipment_id === pwr2.id && m.movement_type === "AJUSTE_STOCK");
   assert.ok(adjMov && adjMov.quantity === 5, "Debe generarse movimiento AJUSTE_STOCK de 5 u.");
   console.log("✔ Edición de equipo, validación de comprometidos y AJUSTE_STOCK OK.");
 
   // 13. ABM Equipos: bloqueo de baja si qty_out > 0
-  assert.throws(() => demoStore.deleteOrArchiveEquipment(pwr.id), /actualmente En Show/i);
-  console.log("✔ Bloqueo de baja cuando equipo tiene unidades En Show OK.");
+  assert.throws(() => demoStore.deleteOrArchiveEquipment(pwr2.id), /actualmente En Show/i);
+  console.log("✔ Bloqueo de baja cuando equipo tiene unidades En Evento OK.");
 
   // 14. ABM Equipos: borrado físico si nunca tuvo historial
   const freshEq = demoStore.createEquipment({
@@ -233,7 +277,7 @@ async function run() {
     qty_total: 2,
   });
   const histShowId = demoStore.processCheckout(admin, {
-    event_name: "Show Histórico ABM",
+    event_name: "Evento Histórico ABM",
     venue: "Venue ABM",
     responsible_name: "Admin",
     checkout_at: now.toISOString(),
@@ -306,7 +350,7 @@ async function run() {
   assert.equal(updatedShow.expected_return_at, validExpected);
   console.log("✔ Edición de fechas de Egreso e Ingreso dentro del evento OK.");
 
-  // Limpiar y dejar store fresco
+  // Dejar store limpio (solo los 2 usuarios iniciales)
   demoStore.reset();
   console.log("=== TODAS LAS REGLAS VERIFICADAS CORRECTAMENTE ===");
 }

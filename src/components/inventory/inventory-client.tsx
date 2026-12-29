@@ -372,7 +372,12 @@ export function InventoryClient({
 
         {isAdmin && (
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={openCreateKit}>
+            <Button
+              variant="secondary"
+              onClick={openCreateKit}
+              disabled={activeItems.length === 0}
+              title={activeItems.length === 0 ? "Primero cargá al menos un equipo" : undefined}
+            >
               <Layers className="h-4 w-4" />
               + Nuevo Kit
             </Button>
@@ -440,7 +445,7 @@ export function InventoryClient({
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Buscar por nombre, SKU, código de serie o batch..."
+            aria-label="Buscar equipo"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -637,7 +642,16 @@ export function InventoryClient({
 
       {/* Tarjetas Mobile */}
       <div className="space-y-3 md:hidden">
-        {filtered.map((item) => (
+        {filtered.length === 0 ? (
+          <Card>
+            <CardContent className="py-10 text-center text-sm text-muted-foreground">
+              {initialItems.length === 0
+                ? "Aún no hay equipos cargados en el inventario."
+                : "No se encontraron equipos con ese filtro."}
+            </CardContent>
+          </Card>
+        ) : (
+          filtered.map((item) => (
           <Card key={item.id} className={!item.is_active ? "opacity-75 border-amber-500/35" : ""}>
             <CardContent className="p-4 space-y-3">
               <div>
@@ -737,7 +751,8 @@ export function InventoryClient({
               )}
             </CardContent>
           </Card>
-        ))}
+        ))
+        )}
       </div>
 
       {/* Kits Prearmados */}
@@ -748,6 +763,13 @@ export function InventoryClient({
             Kits prearmados ({initialKits.length})
           </h2>
         </div>
+        {initialKits.length === 0 ? (
+          <Card>
+            <CardContent className="py-8 text-center text-sm text-muted-foreground">
+              Aún no hay kits prearmados.
+            </CardContent>
+          </Card>
+        ) : (
         <div className="grid gap-3 md:grid-cols-3">
           {initialKits.map((kit) => (
             <Card key={kit.id}>
@@ -801,6 +823,7 @@ export function InventoryClient({
             </Card>
           ))}
         </div>
+        )}
       </div>
 
       {/* Modal: Detalle En Show */}
@@ -913,7 +936,6 @@ export function InventoryClient({
             <Label htmlFor="eq-name">Nombre del equipo</Label>
             <Input
               id="eq-name"
-              placeholder="Ej: Gabinete LED P3.91 Outdoor 50x100cm"
               value={eqForm.name}
               onChange={(e) => setEqForm({ ...eqForm, name: e.target.value })}
               required
@@ -941,7 +963,6 @@ export function InventoryClient({
               <Label htmlFor="eq-sku">SKU / Código interno</Label>
               <Input
                 id="eq-sku"
-                placeholder="Ej: LED-P391-B2"
                 value={eqForm.sku_or_code}
                 onChange={(e) => setEqForm({ ...eqForm, sku_or_code: e.target.value })}
                 required
@@ -987,7 +1008,6 @@ export function InventoryClient({
               <Label htmlFor="eq-batch">Batch / Calibración (opc.)</Label>
               <Input
                 id="eq-batch"
-                placeholder="Ej: BATCH-2026-A"
                 value={eqForm.batch_code}
                 onChange={(e) => setEqForm({ ...eqForm, batch_code: e.target.value })}
               />
@@ -996,7 +1016,6 @@ export function InventoryClient({
               <Label htmlFor="eq-serial">Número de serie (opc.)</Label>
               <Input
                 id="eq-serial"
-                placeholder="Ej: NV-400-88321"
                 value={eqForm.serial_number}
                 onChange={(e) => setEqForm({ ...eqForm, serial_number: e.target.value })}
               />
@@ -1007,7 +1026,6 @@ export function InventoryClient({
             <Label htmlFor="eq-notes">Notas</Label>
             <Textarea
               id="eq-notes"
-              placeholder="Firmware, accesorios incluidos, observaciones..."
               value={eqForm.notes}
               onChange={(e) => setEqForm({ ...eqForm, notes: e.target.value })}
             />
@@ -1103,7 +1121,6 @@ export function InventoryClient({
             <Label htmlFor="kit-name">Nombre del kit</Label>
             <Input
               id="kit-name"
-              placeholder="Ej: Kit Pantalla LED 6x3m"
               value={kitName}
               onChange={(e) => setKitName(e.target.value)}
               required
@@ -1113,7 +1130,6 @@ export function InventoryClient({
             <Label htmlFor="kit-desc">Descripción</Label>
             <Textarea
               id="kit-desc"
-              placeholder="Detalle breve del contenido..."
               value={kitDesc}
               onChange={(e) => setKitDesc(e.target.value)}
             />

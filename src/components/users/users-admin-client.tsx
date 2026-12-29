@@ -288,7 +288,6 @@ export function UsersAdminClient({
             <Label htmlFor="u-name">Nombre completo</Label>
             <Input
               id="u-name"
-              placeholder="Ej: Santiago Pérez"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
@@ -299,7 +298,6 @@ export function UsersAdminClient({
             <Input
               id="u-email"
               type="email"
-              placeholder="santiago@avdeposito.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -310,7 +308,6 @@ export function UsersAdminClient({
             <Input
               id="u-pass"
               type="password"
-              placeholder="Mínimo 8 caracteres"
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}

@@ -225,7 +225,6 @@ export function WorkshopClient({
                     <div className="space-y-1 flex-1">
                       <Label>Nota reparación (opc.)</Label>
                       <Input
-                        placeholder="Ej: se cambió ficha PowerCON"
                         value={repairNotes[eq.id] ?? ""}
                         onChange={(e) =>
                           setRepairNotes((prev) => ({ ...prev, [eq.id]: e.target.value }))
@@ -261,7 +260,6 @@ export function WorkshopClient({
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    placeholder="Equipo, SKU, nota o usuario..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className="pl-9"
@@ -321,7 +319,14 @@ export function WorkshopClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/70">
-                  {filteredMovements.map((m) => (
+                  {filteredMovements.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                        No hay movimientos registrados.
+                      </td>
+                    </tr>
+                  ) : (
+                  filteredMovements.map((m) => (
                     <tr key={m.id} className="hover:bg-accent/35">
                       <td className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
                         {formatDateTime(m.created_at)}
@@ -353,7 +358,8 @@ export function WorkshopClient({
                         {m.notes ?? "—"}
                       </td>
                     </tr>
-                  ))}
+                  ))
+                  )}
                 </tbody>
               </table>
             </div>

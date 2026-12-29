@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -366,7 +367,6 @@ export function CheckoutClient({
               <Label htmlFor="ev-name">Nombre del Evento *</Label>
               <Input
                 id="ev-name"
-                placeholder="Ej: Fiesta Corporativa ACME"
                 value={eventName}
                 onChange={(e) => setEventName(e.target.value)}
                 required
@@ -376,7 +376,6 @@ export function CheckoutClient({
               <Label htmlFor="ev-venue">Lugar / Venue *</Label>
               <Input
                 id="ev-venue"
-                placeholder="Ej: La Rural - Pabellón Azul"
                 value={venue}
                 onChange={(e) => setVenue(e.target.value)}
                 required
@@ -386,7 +385,6 @@ export function CheckoutClient({
               <Label htmlFor="ev-resp">Técnico / Responsable *</Label>
               <Input
                 id="ev-resp"
-                placeholder="Ej: Juan Pérez"
                 value={responsibleName}
                 onChange={(e) => setResponsibleName(e.target.value)}
                 required
@@ -428,7 +426,6 @@ export function CheckoutClient({
             <Label htmlFor="ev-notes">Notas / Patente camión (opcional)</Label>
             <Textarea
               id="ev-notes"
-              placeholder="Horario de carga, vehículo, observaciones..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -440,29 +437,31 @@ export function CheckoutClient({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
           {/* Kits prearmados */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <Layers className="h-4 w-4 text-primary" />
-                Kits prearmados (carga rápida)
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              {kits.map((kit) => (
-                <Button
-                  key={kit.id}
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => applyKit(kit)}
-                  className="h-10 border-border hover:border-primary/45 hover:bg-zinc-800 hover:text-foreground"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {kit.name}
-                </Button>
-              ))}
-            </CardContent>
-          </Card>
+          {kits.length > 0 && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-sm">
+                  <Layers className="h-4 w-4 text-primary" />
+                  Kits prearmados (carga rápida)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                {kits.map((kit) => (
+                  <Button
+                    key={kit.id}
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => applyKit(kit)}
+                    className="h-10 border-border hover:border-primary/45 hover:bg-zinc-800 hover:text-foreground"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {kit.name}
+                  </Button>
+                ))}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Escáner QR / Código de barras */}
           <Card>
@@ -471,7 +470,7 @@ export function CheckoutClient({
                 <div className="relative flex-1">
                   <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
                   <Input
-                    placeholder="Escaneá código QR/barras o escribí SKU + Enter..."
+                    aria-label="Código QR, barras o SKU"
                     value={scanCode}
                     onChange={(e) => setScanCode(e.target.value)}
                     onKeyDown={(e) => {
@@ -509,7 +508,7 @@ export function CheckoutClient({
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Buscar equipo, serie o batch..."
+                aria-label="Buscar equipo"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9"
@@ -530,7 +529,21 @@ export function CheckoutClient({
           </div>
 
           <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
-            {filteredEquipment.map((item) => {
+            {equipment.length === 0 ? (
+              <Card>
+                <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+                  <p className="text-sm text-neutral-400">
+                    Todavía no hay equipos cargados en el inventario.
+                  </p>
+                  <Link href="/inventario">
+                    <Button type="button" variant="secondary" size="sm">
+                      Ir a Inventario
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : (
+            filteredEquipment.map((item) => {
               const inCart = getCartQty(item.id);
               const outOfStock = item.qty_available <= 0;
               const atMax = inCart >= item.qty_available;
@@ -606,7 +619,8 @@ export function CheckoutClient({
                   </div>
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         </div>
 

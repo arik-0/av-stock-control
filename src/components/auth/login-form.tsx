@@ -81,7 +81,6 @@ export function LoginForm({ appMode }: { appMode: "supabase" | "demo" }) {
                   id="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="david@avdeposito.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -94,7 +93,6 @@ export function LoginForm({ appMode }: { appMode: "supabase" | "demo" }) {
                   id="password"
                   type="password"
                   autoComplete="current-password"
-                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
