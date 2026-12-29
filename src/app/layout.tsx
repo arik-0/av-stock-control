@@ -6,13 +6,13 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "Depósito AV | Control de Stock para Shows",
+  title: "Marti Grupo S.R.L | Control de Stock y Depósito",
   description:
-    "Sistema ágil de control de ingreso y egreso de equipamiento de audio, video y LED para shows con control de fechas y administración de usuarios.",
+    "Sistema interno de control de ingreso, egreso y taller de equipamiento — Marti Grupo S.R.L.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#090d16",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
 };

@@ -124,30 +124,30 @@ export function UsersAdminClient({
             <Users className="h-6 w-6 text-slate-400" />
           </CardContent>
         </Card>
-        <Card className="border-violet-500/35 bg-violet-950/15">
+        <Card className="border-l-2 border-l-primary">
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-violet-300">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Admins activos
               </p>
-              <p className="mt-1 text-3xl font-bold tabular-nums text-violet-200">
+              <p className="mt-1 text-3xl font-bold font-mono tabular-nums text-foreground">
                 {adminCount}
               </p>
             </div>
-            <ShieldCheck className="h-6 w-6 text-violet-400" />
+            <ShieldCheck className="h-5 w-5 text-primary" />
           </CardContent>
         </Card>
-        <Card className="border-emerald-500/30 bg-emerald-950/15">
+        <Card className="border-l-2 border-l-white">
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                 Operadores activos
               </p>
-              <p className="mt-1 text-3xl font-bold tabular-nums text-emerald-200">
+              <p className="mt-1 text-3xl font-bold font-mono tabular-nums text-white">
                 {operadorCount}
               </p>
             </div>
-            <Wrench className="h-6 w-6 text-emerald-400" />
+            <Wrench className="h-5 w-5 text-white" />
           </CardContent>
         </Card>
       </div>
@@ -156,7 +156,7 @@ export function UsersAdminClient({
       <Card className="hidden md:block overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-slate-950/60 text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="border-b border-border bg-zinc-950 text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-semibold">Nombre completo</th>
                 <th className="px-4 py-3 font-semibold">Email</th>

@@ -293,6 +293,19 @@ async function run() {
   assert.ok(!demoStore.listKits().some((k) => k.id === createdKit.id));
   console.log("✔ Edición y eliminación de kits OK.");
 
+  // 17. Edición de fechas de Egreso e Ingreso dentro del evento
+  const newCheckout = new Date(now.getTime() - 2 * 3600 * 1000).toISOString();
+  const invalidExpected = new Date(now.getTime() - 5 * 3600 * 1000).toISOString();
+  const validExpected = new Date(now.getTime() + 24 * 3600 * 1000).toISOString();
+  assert.throws(
+    () => demoStore.updateShowDates(histShowId, newCheckout, invalidExpected),
+    /anterior a la fecha de egreso/i
+  );
+  const updatedShow = demoStore.updateShowDates(histShowId, newCheckout, validExpected);
+  assert.equal(updatedShow.checkout_at, newCheckout);
+  assert.equal(updatedShow.expected_return_at, validExpected);
+  console.log("✔ Edición de fechas de Egreso e Ingreso dentro del evento OK.");
+
   // Limpiar y dejar store fresco
   demoStore.reset();
   console.log("=== TODAS LAS REGLAS VERIFICADAS CORRECTAMENTE ===");

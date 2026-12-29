@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { isSupabaseConfigured } from "@/lib/env";
+import { isServiceRoleConfigured, isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/data/repository";
 import { demoStore } from "@/lib/data/demo-store";
 import type { ActionResult, ShowStatus } from "@/types/database";
@@ -37,6 +38,7 @@ const checkinSchema = z.object({
   show_id: z.string().min(1),
   close_with_missing: z.boolean().optional().default(false),
   notes: z.string().trim().optional().nullable(),
+  actual_return_at: z.string().optional().nullable(),
   items: z.array(
     z.object({
       show_item_id: z.string().min(1),
@@ -46,6 +48,23 @@ const checkinSchema = z.object({
     })
   ),
 });
+
+const updateEventDatesSchema = z
+  .object({
+    show_id: z.string().min(1),
+    checkout_at: z.string().min(1, "La fecha de egreso es obligatoria."),
+    expected_return_at: z.string().min(1, "La fecha estimada de ingreso es obligatoria."),
+  })
+  .refine(
+    (data) =>
+      new Date(data.expected_return_at).getTime() >=
+      new Date(data.checkout_at).getTime(),
+    {
+      message:
+        "La fecha estimada de ingreso no puede ser anterior a la fecha de egreso.",
+      path: ["expected_return_at"],
+    }
+  );
 
 const repairSchema = z.object({
   equipment_id: z.string().min(1),
@@ -57,6 +76,7 @@ function revalidateOperationalPaths(showId?: string) {
   revalidatePath("/");
   revalidatePath("/inventario");
   revalidatePath("/shows");
+  revalidatePath("/eventos/nuevo");
   revalidatePath("/ingresos");
   revalidatePath("/taller");
   revalidatePath("/egresos/nuevo");
@@ -153,20 +173,89 @@ export async function processCheckinAction(
 
     if (error) return { ok: false, error: error.message };
 
+    const rpcResult = data as {
+      status: ShowStatus;
+      pending_units: number;
+      missing_closed_units: number;
+      actual_return_at: string;
+    };
+
+    if (parsed.data.actual_return_at) {
+      const returnMs = new Date(parsed.data.actual_return_at).getTime();
+      if (!Number.isNaN(returnMs)) {
+        const returnIso = new Date(returnMs).toISOString();
+        const writer = isServiceRoleConfigured() ? createAdminClient() : supabase;
+        const { error: dateErr } = await writer
+          .from("shows")
+          .update({ actual_return_at: returnIso })
+          .eq("id", parsed.data.show_id);
+        if (!dateErr) {
+          rpcResult.actual_return_at = returnIso;
+        }
+      }
+    }
+
     revalidateOperationalPaths(parsed.data.show_id);
     return {
       ok: true,
-      data: data as {
-        status: ShowStatus;
-        pending_units: number;
-        missing_closed_units: number;
-        actual_return_at: string;
-      },
+      data: rpcResult,
     };
   } catch (err) {
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Error al registrar ingreso.",
+    };
+  }
+}
+
+export async function updateEventDatesAction(
+  input: z.input<typeof updateEventDatesSchema>
+): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { ok: false, error: "Sesión expirada." };
+
+  const parsed = updateEventDatesSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Fechas inválidas.",
+    };
+  }
+
+  try {
+    if (!isSupabaseConfigured()) {
+      demoStore.updateShowDates(
+        parsed.data.show_id,
+        parsed.data.checkout_at,
+        parsed.data.expected_return_at
+      );
+      revalidateOperationalPaths(parsed.data.show_id);
+      return { ok: true };
+    }
+
+    const checkoutIso = new Date(parsed.data.checkout_at).toISOString();
+    const expectedIso = new Date(parsed.data.expected_return_at).toISOString();
+    const writer = isServiceRoleConfigured()
+      ? createAdminClient()
+      : await createClient();
+
+    const { error } = await writer
+      .from("shows")
+      .update({
+        checkout_at: checkoutIso,
+        expected_return_at: expectedIso,
+      })
+      .eq("id", parsed.data.show_id);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidateOperationalPaths(parsed.data.show_id);
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error ? err.message : "Error al actualizar fechas del evento.",
     };
   }
 }

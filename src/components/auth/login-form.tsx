@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Radio, ShieldCheck, Wrench } from "lucide-react";
+import { Loader2, ShieldCheck, Wrench } from "lucide-react";
 import { loginAction } from "@/actions/auth-actions";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 
 export function LoginForm({ appMode }: { appMode: "supabase" | "demo" }) {
@@ -47,103 +47,109 @@ export function LoginForm({ appMode }: { appMode: "supabase" | "demo" }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950/35 via-background to-background px-4 py-10">
-      <div className="mb-7 flex flex-col items-center text-center">
-        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/40 shadow-lg shadow-emerald-950/40">
-          <Radio className="h-7 w-7" />
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="flex items-center gap-3.5 border-b border-border pb-5">
+          <img
+            src="/logo-marti.png"
+            alt="Marti Grupo S.R.L"
+            className="h-11 w-11 shrink-0 rounded bg-black object-contain border border-zinc-800 p-0.5"
+          />
+          <div>
+            <h1 className="text-lg font-bold tracking-tight text-foreground">
+              Marti Grupo S.R.L
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Control de Stock y Movimientos
+            </p>
+          </div>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Depósito AV · Shows
-        </h1>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          Control ágil de ingreso, egreso, fechas y estado del equipamiento de audio y video.
-        </p>
-      </div>
 
-      <Card className="w-full max-w-md border-border/80 bg-card/95 backdrop-blur">
-        <CardHeader>
-          <CardTitle>Iniciar sesión</CardTitle>
-          <CardDescription>
-            Ingresá con tu cuenta asignada por el administrador del depósito.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="david@avdeposito.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
+        <Card className="w-full">
+          <CardContent className="p-6 space-y-5">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Iniciar sesión</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Acceso interno para personal autorizado del depósito.
+              </p>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Contraseña</Label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="david@avdeposito.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
 
-            {error && (
-              <div className="rounded-lg border border-red-500/40 bg-red-500/15 px-3 py-2.5 text-sm text-red-200">
-                {error}
+              <div className="space-y-1.5">
+                <Label htmlFor="password">Contraseña</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              {error && (
+                <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-sm text-red-200">
+                  {error}
+                </div>
+              )}
+
+              <Button type="submit" size="lg" className="w-full" disabled={loading}>
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                Ingresar
+              </Button>
+            </form>
+
+            {appMode === "demo" && (
+              <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-2.5">
+                <p className="text-xs font-semibold text-amber-200">
+                  Modo local demo activo
+                </p>
+                <p className="text-[11px] text-amber-100/80">
+                  Configurá <code className="font-mono">.env.local</code> para conectar Supabase.
+                </p>
+                <div className="grid grid-cols-1 gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={loading}
+                    onClick={() => quickLogin("admin@avdeposito.com", "AdminAV2026!")}
+                    className="justify-start border-orange-500/35 hover:bg-orange-500/15"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                    Entrar como Admin
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={loading}
+                    onClick={() => quickLogin("david@avdeposito.com", "OperadorAV2026!")}
+                    className="justify-start"
+                  >
+                    <Wrench className="h-3.5 w-3.5 text-emerald-400" />
+                    Entrar como David (Operador)
+                  </Button>
+                </div>
               </div>
             )}
-
-            <Button type="submit" size="lg" className="w-full" disabled={loading}>
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Ingresar al sistema
-            </Button>
-          </form>
-
-          {appMode === "demo" && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-2.5">
-              <p className="text-xs font-semibold text-amber-200">
-                Modo local demo activo (sin .env.local de Supabase)
-              </p>
-              <p className="text-[11px] text-amber-100/80">
-                Probá el sistema con un toque o conectá tu proyecto Supabase en{" "}
-                <code className="font-mono">.env.local</code>.
-              </p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={loading}
-                  onClick={() => quickLogin("admin@avdeposito.com", "AdminAV2026!")}
-                  className="justify-start border-violet-500/40 hover:bg-violet-500/20"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5 text-violet-300" />
-                  Entrar como Admin
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={loading}
-                  onClick={() => quickLogin("david@avdeposito.com", "OperadorAV2026!")}
-                  className="justify-start border-emerald-500/40 hover:bg-emerald-500/20"
-                >
-                  <Wrench className="h-3.5 w-3.5 text-emerald-300" />
-                  Entrar como David (Operador)
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

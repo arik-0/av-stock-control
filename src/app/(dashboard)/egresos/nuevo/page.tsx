@@ -1,9 +1,5 @@
-import { getEquipmentList, getKits } from "@/lib/data/repository";
-import { CheckoutClient } from "@/components/checkout/checkout-client";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default async function NuevoEgresoPage() {
-  const [equipment, kits] = await Promise.all([getEquipmentList(), getKits()]);
-  return <CheckoutClient equipment={equipment} kits={kits} />;
+export default function EgresosRedirectPage() {
+  redirect("/eventos/nuevo");
 }

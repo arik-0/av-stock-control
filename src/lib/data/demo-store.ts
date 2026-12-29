@@ -851,6 +851,7 @@ export const demoStore = {
       }[];
       close_with_missing?: boolean;
       notes?: string | null;
+      actual_return_at?: string | null;
     }
   ): { status: Show["status"]; pending_units: number; missing_closed_units: number; actual_return_at: string } {
     const db = readDb();
@@ -965,8 +966,20 @@ export const demoStore = {
       newStatus = "devolucion_parcial";
     }
 
+    let actualReturnIso = now;
+    if (input.actual_return_at) {
+      const parsedReturnMs = new Date(input.actual_return_at).getTime();
+      if (Number.isNaN(parsedReturnMs)) {
+        throw new Error("La fecha de ingreso no es válida.");
+      }
+      if (parsedReturnMs < new Date(show.checkout_at).getTime()) {
+        throw new Error("La fecha de ingreso no puede ser anterior a la fecha de egreso.");
+      }
+      actualReturnIso = new Date(parsedReturnMs).toISOString();
+    }
+
     show.status = newStatus;
-    show.actual_return_at = now;
+    show.actual_return_at = actualReturnIso;
     show.updated_at = now;
     if (input.notes?.trim()) {
       show.notes = show.notes ? `${show.notes}\n${input.notes.trim()}` : input.notes.trim();
@@ -977,8 +990,35 @@ export const demoStore = {
       status: newStatus,
       pending_units: input.close_with_missing ? 0 : pending,
       missing_closed_units: missingClosed,
-      actual_return_at: now,
+      actual_return_at: actualReturnIso,
     };
+  },
+
+  updateShowDates(
+    showId: string,
+    checkoutAt: string,
+    expectedReturnAt: string
+  ): Show {
+    const db = readDb();
+    const show = db.shows.find((s) => s.id === showId);
+    if (!show) throw new Error("Evento no encontrado.");
+
+    const checkoutMs = new Date(checkoutAt).getTime();
+    const expectedMs = new Date(expectedReturnAt).getTime();
+    if (Number.isNaN(checkoutMs) || Number.isNaN(expectedMs)) {
+      throw new Error("Las fechas de egreso e ingreso no son válidas.");
+    }
+    if (expectedMs < checkoutMs) {
+      throw new Error(
+        "La fecha estimada de ingreso no puede ser anterior a la fecha de egreso."
+      );
+    }
+
+    show.checkout_at = new Date(checkoutMs).toISOString();
+    show.expected_return_at = new Date(expectedMs).toISOString();
+    show.updated_at = new Date().toISOString();
+    writeDb(db);
+    return this.getShowById(showId)!;
   },
 
   resolveRepair(actor: Profile, equipmentId: string, quantity: number, notes?: string | null) {

@@ -1,12 +1,11 @@
 import Link from "next/link";
 import {
   AlertTriangle,
-  ArrowDownToLine,
   ArrowRight,
-  ArrowUpFromLine,
   CalendarClock,
   Clock,
   FileText,
+  Plus,
   Truck,
   Wrench,
 } from "lucide-react";
@@ -41,52 +40,40 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header + Accesos táctiles grandes */}
+      {/* Header + Acción única: Agregar Evento */}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Panel Operativo
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-white">
+            Control Operativo
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Estado en tiempo real de salidas, ingresos esperados y equipamiento en taller.
+          <p className="mt-1 text-sm text-neutral-400">
+            Marti Grupo S.R.L · Eventos activos, regresos pendientes y taller.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Link href="/egresos/nuevo">
-            <Button size="lg" className="w-full sm:w-auto h-14 px-6 text-base shadow-lg shadow-emerald-950/30">
-              <ArrowUpFromLine className="h-5 w-5" />
-              + Nuevo Egreso
-            </Button>
-          </Link>
-          <Link href="/ingresos">
-            <Button
-              size="lg"
-              variant="info"
-              className="w-full sm:w-auto h-14 px-6 text-base shadow-lg shadow-blue-950/30"
-            >
-              <ArrowDownToLine className="h-5 w-5" />
-              Registrar Ingreso
-            </Button>
-          </Link>
-        </div>
+        <Link href="/eventos/nuevo">
+          <Button size="lg" className="w-full md:w-auto h-12 px-6 text-sm">
+            <Plus className="h-4 w-4" />
+            Agregar Evento
+          </Button>
+        </Link>
       </div>
 
-      {/* KPIs */}
+      {/* KPIs en Naranja, Blanco y Negro */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <Card className="border-blue-500/30 bg-blue-950/15">
+        <Card className="border-l-2 border-l-primary">
           <CardContent className="p-4 sm:p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-blue-300">
-                Shows en calle
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                Eventos activos
               </span>
-              <Truck className="h-4 w-4 text-blue-400" />
+              <Truck className="h-4 w-4 text-primary" />
             </div>
-            <p className="mt-2 text-3xl font-bold tabular-nums text-foreground">
+            <p className="mt-2 text-3xl font-bold font-mono tabular-nums text-white">
               {activeShows.length}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {unitsOut} unidades afuera
+            <p className="mt-1 text-xs text-neutral-400">
+              {unitsOut} unidades en evento
             </p>
           </CardContent>
         </Card>
@@ -94,36 +81,34 @@ export default async function DashboardPage() {
         <Card
           className={
             overdueShows.length > 0
-              ? "border-red-500/60 bg-red-950/30 ring-1 ring-red-500/30"
-              : "border-border"
+              ? "border-l-2 border-l-red-500 border-red-500/40"
+              : "border-l-2 border-l-neutral-700"
           }
         >
           <CardContent className="p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <span
-                className={`text-xs font-semibold uppercase tracking-wider ${
-                  overdueShows.length > 0 ? "text-red-300" : "text-muted-foreground"
+                className={`text-[11px] font-semibold uppercase tracking-wider ${
+                  overdueShows.length > 0 ? "text-red-400" : "text-neutral-400"
                 }`}
               >
                 Atrasados
               </span>
               <AlertTriangle
                 className={`h-4 w-4 ${
-                  overdueShows.length > 0 ? "text-red-400" : "text-muted-foreground"
+                  overdueShows.length > 0 ? "text-red-400" : "text-neutral-500"
                 }`}
               />
             </div>
             <p
-              className={`mt-2 text-3xl font-bold tabular-nums ${
-                overdueShows.length > 0 ? "text-red-300" : "text-foreground"
+              className={`mt-2 text-3xl font-bold font-mono tabular-nums ${
+                overdueShows.length > 0 ? "text-red-400" : "text-white"
               }`}
             >
               {overdueShows.length}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {overdueShows.length > 0
-                ? "Devolución vencida"
-                : "Sin retrasos activos"}
+            <p className="mt-1 text-xs text-neutral-400">
+              {overdueShows.length > 0 ? "Regreso vencido" : "Sin retrasos activos"}
             </p>
           </CardContent>
         </Card>
@@ -131,72 +116,76 @@ export default async function DashboardPage() {
         <Card
           className={
             dueTodayShows.length > 0
-              ? "border-amber-500/50 bg-amber-950/20"
-              : "border-border"
+              ? "border-l-2 border-l-primary"
+              : "border-l-2 border-l-neutral-700"
           }
         >
           <CardContent className="p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <span
-                className={`text-xs font-semibold uppercase tracking-wider ${
-                  dueTodayShows.length > 0 ? "text-amber-300" : "text-muted-foreground"
+                className={`text-[11px] font-semibold uppercase tracking-wider ${
+                  dueTodayShows.length > 0 ? "text-primary" : "text-neutral-400"
                 }`}
               >
-                Vencen hoy
+                Ingresos hoy
               </span>
               <Clock
                 className={`h-4 w-4 ${
-                  dueTodayShows.length > 0 ? "text-amber-400" : "text-muted-foreground"
+                  dueTodayShows.length > 0 ? "text-primary" : "text-neutral-500"
                 }`}
               />
             </div>
             <p
-              className={`mt-2 text-3xl font-bold tabular-nums ${
-                dueTodayShows.length > 0 ? "text-amber-300" : "text-foreground"
+              className={`mt-2 text-3xl font-bold font-mono tabular-nums ${
+                dueTodayShows.length > 0 ? "text-primary" : "text-white"
               }`}
             >
               {dueTodayShows.length}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Ingresos esperados hoy
+            <p className="mt-1 text-xs text-neutral-400">
+              Esperados en depósito hoy
             </p>
           </CardContent>
         </Card>
 
         <Link href="/taller" className="block">
-          <Card className="h-full border-border transition-colors hover:border-red-500/40">
+          <Card
+            className={`h-full border-l-2 transition-colors hover:border-neutral-600 ${
+              unitsInWorkshop > 0 ? "border-l-red-500" : "border-l-neutral-700"
+            }`}
+          >
             <CardContent className="p-4 sm:p-5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                   En taller
                 </span>
                 <Wrench
                   className={`h-4 w-4 ${
-                    unitsInWorkshop > 0 ? "text-red-400" : "text-muted-foreground"
+                    unitsInWorkshop > 0 ? "text-red-400" : "text-neutral-500"
                   }`}
                 />
               </div>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-foreground">
+              <p className="mt-2 text-3xl font-bold font-mono tabular-nums text-white">
                 {unitsInWorkshop}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Equipos bloqueados / rotos
+              <p className="mt-1 text-xs text-neutral-400">
+                Equipos con falla / bloqueados
               </p>
             </CardContent>
           </Card>
         </Link>
       </div>
 
-      {/* Próximos ingresos priorizados */}
+      {/* Eventos activos priorizados */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-4">
           <div className="flex items-center gap-2">
-            <CalendarClock className="h-5 w-5 text-emerald-400" />
-            <CardTitle>Próximos ingresos priorizados</CardTitle>
+            <CalendarClock className="h-4 w-4 text-primary" />
+            <CardTitle>Eventos activos y próximos regresos</CardTitle>
           </div>
           <Link
             href="/shows"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-400 hover:text-white"
           >
             Ver todos
             <ArrowRight className="h-3.5 w-3.5" />
@@ -204,9 +193,9 @@ export default async function DashboardPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {activeShows.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border py-12 text-center">
-              <p className="text-sm font-medium text-muted-foreground">
-                No hay shows en la calle en este momento. Todo el equipamiento está en depósito.
+            <div className="rounded-md border border-dashed border-neutral-800 py-12 text-center">
+              <p className="text-sm font-medium text-neutral-400">
+                No hay eventos activos. Todo el equipamiento está en depósito.
               </p>
             </div>
           ) : (
@@ -222,38 +211,45 @@ export default async function DashboardPage() {
               return (
                 <div
                   key={show.id}
-                  className={`flex flex-col gap-4 rounded-xl border p-4 transition-colors md:flex-row md:items-center md:justify-between ${
+                  className={`flex flex-col gap-4 rounded-md border border-neutral-800 bg-black p-4 transition-colors md:flex-row md:items-center md:justify-between ${
                     isLate
-                      ? "border-red-500/60 bg-red-950/25"
+                      ? "border-l-4 border-l-red-500"
                       : isToday
-                      ? "border-amber-500/45 bg-amber-950/15"
-                      : "border-border bg-slate-950/40"
+                      ? "border-l-4 border-l-primary"
+                      : "border-l-4 border-l-white/40"
                   }`}
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-muted-foreground">
+                      <span className="font-mono text-xs font-semibold text-primary">
                         {formatRemito(show.remito_number)}
                       </span>
                       <PunctualityBadge expectedReturnAt={show.expected_return_at} status={show.status} />
                       <ShowStatusBadge status={show.status} />
                     </div>
-                    <h3 className="text-base font-bold text-foreground">
-                      {show.event_name}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      {show.venue} · Retira: <span className="text-foreground/90 font-medium">{show.responsible_name}</span> ·{" "}
-                      <span className="font-semibold text-blue-300">{pendingUnits} u. pendientes</span>
+                    <h3 className="text-base font-bold text-white">{show.event_name}</h3>
+                    <p className="text-xs text-neutral-400">
+                      {show.venue} · Responsable:{" "}
+                      <span className="text-white font-medium">{show.responsible_name}</span> ·{" "}
+                      <span className="font-semibold text-white">{pendingUnits} u. pendientes</span>
                     </p>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                      <span className="text-muted-foreground">
-                        Egreso:{" "}
-                        <span className="font-mono text-foreground/90">
+                      <span className="text-neutral-400">
+                        Fecha de Egreso:{" "}
+                        <span className="font-mono text-white">
                           {formatDateTime(show.checkout_at)}
                         </span>
                       </span>
-                      <span className={isLate ? "text-red-300 font-semibold" : isToday ? "text-amber-300 font-semibold" : "text-muted-foreground"}>
-                        Est. Ingreso:{" "}
+                      <span
+                        className={
+                          isLate
+                            ? "text-red-400 font-semibold"
+                            : isToday
+                            ? "text-primary font-semibold"
+                            : "text-neutral-400"
+                        }
+                      >
+                        Fecha Est. de Ingreso:{" "}
                         <span className="font-mono">
                           {formatDateTime(show.expected_return_at)}
                         </span>
@@ -268,14 +264,14 @@ export default async function DashboardPage() {
                         Remito
                       </Button>
                     </Link>
-                    <Link href={`/shows/${show.id}/ingreso`} className="flex-1 sm:flex-none">
+                    <Link href={`/shows/${show.id}`} className="flex-1 sm:flex-none">
                       <Button
-                        variant={isLate ? "destructive" : isToday ? "warning" : "info"}
+                        variant={isLate ? "destructive" : isToday ? "default" : "info"}
                         size="touch"
                         className="w-full text-sm"
                       >
-                        <ArrowDownToLine className="h-4 w-4" />
-                        Registrar Ingreso
+                        Gestionar Evento
+                        <ArrowRight className="h-4 w-4" />
                       </Button>
                     </Link>
                   </div>

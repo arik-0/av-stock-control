@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
+  ArrowRight,
   Eye,
   FileText,
+  Plus,
   Search,
 } from "lucide-react";
 import { formatDateTime, getPunctualityInfo } from "@/lib/dates";
@@ -62,17 +62,17 @@ export function ShowsClient({ shows }: { shows: Show[] }) {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Shows Activos e Historial
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-white">
+            Eventos
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Control de las tres fechas clave: Egreso, Estimada de Ingreso e Ingreso Real.
+          <p className="mt-1 text-sm text-neutral-400">
+            Salida y regreso de equipos unificados por evento.
           </p>
         </div>
-        <Link href="/egresos/nuevo">
+        <Link href="/eventos/nuevo">
           <Button size="lg" className="w-full sm:w-auto">
-            <ArrowUpFromLine className="h-4 w-4" />
-            + Nuevo Egreso
+            <Plus className="h-4 w-4" />
+            Agregar Evento
           </Button>
         </Link>
       </div>
@@ -83,9 +83,9 @@ export function ShowsClient({ shows }: { shows: Show[] }) {
           <div className="space-y-1 md:col-span-4">
             <Label>Buscar</Label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
               <Input
-                placeholder="Show, venue, responsable o remito..."
+                placeholder="Evento, venue, responsable o remito..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9"
@@ -145,8 +145,8 @@ export function ShowsClient({ shows }: { shows: Show[] }) {
       <div className="space-y-3">
         {filtered.length === 0 ? (
           <Card>
-            <CardContent className="py-12 text-center text-sm text-muted-foreground">
-              No hay shows que coincidan con los filtros seleccionados.
+            <CardContent className="py-12 text-center text-sm text-neutral-400">
+              No hay eventos que coincidan con los filtros seleccionados.
             </CardContent>
           </Card>
         ) : (
@@ -167,9 +167,11 @@ export function ShowsClient({ shows }: { shows: Show[] }) {
                 key={show.id}
                 className={
                   isLate
-                    ? "border-red-500/60 bg-red-950/20"
+                    ? "border-l-4 border-l-red-500"
                     : isToday
-                    ? "border-amber-500/45 bg-amber-950/10"
+                    ? "border-l-4 border-l-primary"
+                    : isOpen
+                    ? "border-l-4 border-l-white/40"
                     : ""
                 }
               >
@@ -177,7 +179,7 @@ export function ShowsClient({ shows }: { shows: Show[] }) {
                   <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-muted-foreground">
+                        <span className="font-mono text-xs font-semibold text-primary">
                           {formatRemito(show.remito_number)}
                         </span>
                         <ShowStatusBadge status={show.status} />
@@ -188,69 +190,78 @@ export function ShowsClient({ shows }: { shows: Show[] }) {
                           />
                         )}
                       </div>
-                      <h2 className="text-lg font-bold text-foreground">{show.event_name}</h2>
-                      <p className="text-xs text-muted-foreground">
-                        {show.venue} · Retira:{" "}
-                        <span className="font-medium text-foreground/90">{show.responsible_name}</span>{" "}
-                        · Registró: <span className="text-foreground/80">{show.created_by_name}</span>
+                      <h2 className="text-lg font-bold text-white">{show.event_name}</h2>
+                      <p className="text-xs text-neutral-400">
+                        {show.venue} · Responsable:{" "}
+                        <span className="font-medium text-white">{show.responsible_name}</span>{" "}
+                        · Registró: <span className="text-neutral-200">{show.created_by_name}</span>
                       </p>
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                      <Link href={`/shows/${show.id}`}>
-                        <Button variant="secondary" size="sm" className="h-10">
-                          <Eye className="h-4 w-4" />
-                          Detalle
-                        </Button>
-                      </Link>
                       <Link href={`/shows/${show.id}/remito`}>
                         <Button variant="outline" size="sm" className="h-10">
                           <FileText className="h-4 w-4" />
                           PDF
                         </Button>
                       </Link>
-                      {isOpen && (
-                        <Link href={`/shows/${show.id}/ingreso`}>
-                          <Button
-                            variant={isLate ? "destructive" : isToday ? "warning" : "info"}
-                            size="sm"
-                            className="h-10"
-                          >
-                            <ArrowDownToLine className="h-4 w-4" />
-                            Ingreso ({pending} u.)
-                          </Button>
-                        </Link>
-                      )}
+                      <Link href={`/shows/${show.id}`}>
+                        <Button
+                          variant={
+                            isOpen
+                              ? isLate
+                                ? "destructive"
+                                : isToday
+                                ? "default"
+                                : "info"
+                              : "secondary"
+                          }
+                          size="sm"
+                          className="h-10"
+                        >
+                          {isOpen ? (
+                            <>
+                              Gestionar Evento ({pending} u.)
+                              <ArrowRight className="h-4 w-4" />
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="h-4 w-4" />
+                              Ver Evento
+                            </>
+                          )}
+                        </Button>
+                      </Link>
                     </div>
                   </div>
 
                   {/* Las 3 fechas en grilla clara */}
-                  <div className="grid grid-cols-1 gap-2 rounded-xl border border-border/70 bg-slate-950/50 p-3 text-xs sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 rounded-md border border-neutral-800 bg-black p-3 text-xs sm:grid-cols-3">
                     <div>
-                      <span className="uppercase tracking-wider text-[10px] text-muted-foreground">
+                      <span className="uppercase tracking-wider text-[10px] text-neutral-400">
                         Fecha de Egreso
                       </span>
-                      <p className="mt-0.5 font-mono font-semibold text-foreground">
+                      <p className="mt-0.5 font-mono font-semibold text-white">
                         {formatDateTime(show.checkout_at)}
                       </p>
                     </div>
                     <div>
-                      <span className="uppercase tracking-wider text-[10px] text-muted-foreground">
-                        Est. de Ingreso
+                      <span className="uppercase tracking-wider text-[10px] text-neutral-400">
+                        Fecha Est. de Ingreso
                       </span>
                       <p
                         className={`mt-0.5 font-mono font-semibold ${
-                          isLate ? "text-red-300" : isToday ? "text-amber-300" : "text-foreground"
+                          isLate ? "text-red-400" : isToday ? "text-primary" : "text-white"
                         }`}
                       >
                         {formatDateTime(show.expected_return_at)}
                       </p>
                     </div>
                     <div>
-                      <span className="uppercase tracking-wider text-[10px] text-muted-foreground">
-                        Ingreso Real
+                      <span className="uppercase tracking-wider text-[10px] text-neutral-400">
+                        Fecha Real de Ingreso
                       </span>
-                      <p className="mt-0.5 font-mono font-semibold text-emerald-300">
+                      <p className="mt-0.5 font-mono font-semibold text-white">
                         {formatDateTime(show.actual_return_at)}
                       </p>
                     </div>

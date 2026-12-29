@@ -35,22 +35,29 @@ export default async function RemitoPrintPage({
       </div>
 
       {/* Hoja A4 imprimible */}
-      <div className="print-sheet mx-auto max-w-3xl rounded-2xl border border-slate-300 bg-white p-8 text-slate-900 shadow-xl">
-        <div className="flex items-start justify-between border-b-2 border-slate-900 pb-5">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
-              Depósito de Audio & Video para Shows
-            </p>
-            <h1 className="mt-1 text-2xl font-black tracking-tight">REMITO DE SALIDA</h1>
-            <p className="mt-1 text-xs text-slate-600">
-              Control de egreso e ingreso de equipamiento técnico
-            </p>
+      <div className="print-sheet mx-auto max-w-3xl rounded-lg border border-zinc-300 bg-white p-8 text-zinc-900 shadow-lg">
+        <div className="flex items-start justify-between border-b-2 border-zinc-900 pb-5">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/logo-marti.png"
+              alt="Marti Grupo S.R.L"
+              className="h-12 w-12 shrink-0 rounded bg-black object-contain p-1"
+            />
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-zinc-600">
+                Marti Grupo S.R.L
+              </p>
+              <h1 className="mt-0.5 text-2xl font-black tracking-tight">REMITO DE SALIDA</h1>
+              <p className="text-xs text-zinc-600">
+                Depósito y Logística Técnica — Control de equipamiento
+              </p>
+            </div>
           </div>
           <div className="text-right">
-            <p className="font-mono text-xl font-black text-slate-900">
+            <p className="font-mono text-xl font-black text-zinc-900">
               {formatRemito(show.remito_number)}
             </p>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-zinc-600">
               Emitido por: <span className="font-semibold">{show.created_by_name}</span>
             </p>
           </div>

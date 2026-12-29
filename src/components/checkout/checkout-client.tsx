@@ -328,9 +328,11 @@ export function CheckoutClient({
   return (
     <form onSubmit={handleConfirmCheckout} className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Nuevo Egreso</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Armá el remito de salida controlando fechas, disponibilidad real y responsables.
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl text-white">
+          Agregar Evento
+        </h1>
+        <p className="mt-1 text-sm text-neutral-400">
+          Registrá el evento, fechas de salida/regreso y los equipos asignados.
         </p>
       </div>
 
@@ -356,12 +358,12 @@ export function CheckoutClient({
       {/* Cabecera del Remito + Control Estricto de Fechas */}
       <Card>
         <CardHeader>
-          <CardTitle>Datos del show y control de fechas</CardTitle>
+          <CardTitle>Datos del evento y fechas</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="ev-name">Nombre del Show *</Label>
+              <Label htmlFor="ev-name">Nombre del Evento *</Label>
               <Input
                 id="ev-name"
                 placeholder="Ej: Fiesta Corporativa ACME"
@@ -381,7 +383,7 @@ export function CheckoutClient({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ev-resp">Técnico / Responsable que retira *</Label>
+              <Label htmlFor="ev-resp">Técnico / Responsable *</Label>
               <Input
                 id="ev-resp"
                 placeholder="Ej: Juan Pérez"
@@ -394,7 +396,7 @@ export function CheckoutClient({
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="ev-checkout">Fecha y hora de egreso *</Label>
+              <Label htmlFor="ev-checkout">Fecha y hora de Egreso *</Label>
               <Input
                 id="ev-checkout"
                 type="datetime-local"
@@ -404,7 +406,7 @@ export function CheckoutClient({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ev-expected">Fecha y hora estimada de ingreso *</Label>
+              <Label htmlFor="ev-expected">Fecha y hora estimada de Ingreso *</Label>
               <Input
                 id="ev-expected"
                 type="datetime-local"
@@ -416,7 +418,7 @@ export function CheckoutClient({
               />
               {dateInvalid && (
                 <p className="text-xs font-medium text-red-400">
-                  La fecha estimada de ingreso debe ser igual o posterior al egreso.
+                  La fecha estimada de ingreso debe ser igual o posterior a la fecha de egreso.
                 </p>
               )}
             </div>
@@ -441,7 +443,7 @@ export function CheckoutClient({
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-sm">
-                <Layers className="h-4 w-4 text-emerald-400" />
+                <Layers className="h-4 w-4 text-primary" />
                 Kits prearmados (carga rápida)
               </CardTitle>
             </CardHeader>
@@ -453,7 +455,7 @@ export function CheckoutClient({
                   variant="secondary"
                   size="sm"
                   onClick={() => applyKit(kit)}
-                  className="h-10 border-emerald-500/30 hover:bg-emerald-500/15 hover:text-emerald-200"
+                  className="h-10 border-border hover:border-primary/45 hover:bg-zinc-800 hover:text-foreground"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {kit.name}
@@ -467,7 +469,7 @@ export function CheckoutClient({
             <CardContent className="p-4">
               <div className="flex flex-col gap-2 sm:flex-row">
                 <div className="relative flex-1">
-                  <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-400" />
+                  <ScanLine className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
                   <Input
                     placeholder="Escaneá código QR/barras o escribí SKU + Enter..."
                     value={scanCode}
@@ -538,9 +540,9 @@ export function CheckoutClient({
                   key={item.id}
                   className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
                     inCart > 0
-                      ? "border-emerald-500/45 bg-emerald-950/15"
+                      ? "border-primary/50 bg-zinc-900"
                       : outOfStock
-                      ? "border-border/50 bg-slate-950/30 opacity-60"
+                      ? "border-border/50 bg-zinc-950/50 opacity-60"
                       : "border-border bg-card"
                   }`}
                 >
@@ -610,10 +612,10 @@ export function CheckoutClient({
 
         {/* Resumen del remito (sticky desktop) */}
         <div className="lg:col-span-5">
-          <Card className="lg:sticky lg:top-6 border-emerald-500/30">
+          <Card className="lg:sticky lg:top-6 border-border">
             <CardHeader>
               <div className="flex items-center justify-between">
-                <CardTitle>Resumen del remito</CardTitle>
+                <CardTitle>Equipos del evento</CardTitle>
                 <Badge variant="info" className="font-mono">
                   {totalUnits} u. / {cart.length} ítems
                 </Badge>
@@ -632,7 +634,7 @@ export function CheckoutClient({
                     return (
                       <div
                         key={entry.equipment_id}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-border bg-slate-950/60 p-3"
+                        className="flex items-center justify-between gap-2 rounded-md border border-neutral-800 bg-black p-3"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{eq.name}</p>
@@ -673,9 +675,9 @@ export function CheckoutClient({
                 {submitting ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
                 ) : (
-                  <ArrowUpFromLine className="h-5 w-5" />
+                  <Plus className="h-5 w-5" />
                 )}
-                Confirmar Egreso ({totalUnits} u.)
+                Crear Evento ({totalUnits} u.)
               </Button>
             </CardContent>
           </Card>

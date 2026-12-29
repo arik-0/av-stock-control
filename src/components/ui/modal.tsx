@@ -45,12 +45,12 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          "w-full max-h-[92vh] overflow-y-auto rounded-t-2xl border border-border bg-card shadow-2xl sm:rounded-2xl",
+          "w-full max-h-[92vh] overflow-y-auto rounded-t-xl border border-border bg-card shadow-2xl sm:rounded-lg",
           maxWidthClass
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border bg-card/95 px-5 py-4 backdrop-blur">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border bg-card px-5 py-4">
           <div>
             <h2 className="text-lg font-bold tracking-tight text-foreground">{title}</h2>
             {description && (

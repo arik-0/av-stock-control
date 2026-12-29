@@ -54,7 +54,7 @@ export function ShowShareActions({
         target="_blank"
         rel="noopener noreferrer"
       >
-        <Button type="button" variant="outline" size="sm" className="h-10 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/15">
+        <Button type="button" variant="outline" size="sm" className="h-10 border-primary/50 text-primary hover:bg-primary/15 hover:text-primary">
           <MessageCircle className="h-4 w-4" />
           WhatsApp
         </Button>

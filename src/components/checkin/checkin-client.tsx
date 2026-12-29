@@ -1,11 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
-  ArrowLeft,
   CheckCheck,
   CheckCircle2,
   Loader2,
@@ -14,15 +12,13 @@ import {
   Wrench,
 } from "lucide-react";
 import { processCheckinAction } from "@/actions/stock-actions";
-import { formatDateTime } from "@/lib/dates";
-import { formatRemito } from "@/lib/utils";
+import { formatDateTime, toLocalDateTimeInput } from "@/lib/dates";
 import { QUICK_DAMAGE_NOTES, type Show } from "@/types/database";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { PunctualityBadge, ShowStatusBadge } from "@/components/layout/punctuality-badge";
 
 interface RowState {
   addOk: number;
@@ -43,6 +39,9 @@ export function CheckinClient({ show }: { show: Show }) {
   });
 
   const [generalNotes, setGeneralNotes] = useState("");
+  const [actualReturnInput, setActualReturnInput] = useState(() =>
+    toLocalDateTimeInput(new Date())
+  );
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmMissingOpen, setConfirmMissingOpen] = useState(false);
@@ -55,6 +54,14 @@ export function CheckinClient({ show }: { show: Show }) {
           pending: it.qty_out - it.qty_returned_ok - it.qty_returned_damaged,
         }))
         .filter((it) => it.pending > 0),
+    [items]
+  );
+
+  const completedItems = useMemo(
+    () =>
+      items.filter(
+        (it) => it.qty_out - it.qty_returned_ok - it.qty_returned_damaged <= 0
+      ),
     [items]
   );
 
@@ -128,12 +135,11 @@ export function CheckinClient({ show }: { show: Show }) {
   async function submitCheckin(closeWithMissing: boolean) {
     setError(null);
 
-    // Validar notas de falla obligatorias
     for (const it of pendingItems) {
       const r = rows[it.id];
       if (r && r.addDamaged > 0 && !r.damageNotes.trim()) {
         setError(
-          `Ingresá una nota de falla obligatoria para "${it.equipment?.name ?? "Equipo"}" (marcado como roto).`
+          `Ingresá una nota de falla obligatoria para "${it.equipment?.name ?? "Equipo"}" (marcado con falla).`
         );
         setConfirmMissingOpen(false);
         return;
@@ -141,8 +147,18 @@ export function CheckinClient({ show }: { show: Show }) {
     }
 
     if (!closeWithMissing && summary.totalAddOk + summary.totalAddDmg === 0) {
-      setError("Marcá al menos una unidad como OK o Rota antes de guardar.");
+      setError("Marcá al menos una unidad como OK o Con Falla antes de guardar.");
       return;
+    }
+
+    if (actualReturnInput) {
+      const returnMs = new Date(actualReturnInput).getTime();
+      const checkoutMs = new Date(show.checkout_at).getTime();
+      if (Number.isNaN(returnMs) || returnMs < checkoutMs) {
+        setError("La fecha de ingreso no puede ser anterior a la fecha de egreso.");
+        setConfirmMissingOpen(false);
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -150,6 +166,9 @@ export function CheckinClient({ show }: { show: Show }) {
       show_id: show.id,
       close_with_missing: closeWithMissing,
       notes: generalNotes,
+      actual_return_at: actualReturnInput
+        ? new Date(actualReturnInput).toISOString()
+        : undefined,
       items: pendingItems.map((it) => ({
         show_item_id: it.id,
         add_returned_ok: rows[it.id]?.addOk ?? 0,
@@ -160,62 +179,72 @@ export function CheckinClient({ show }: { show: Show }) {
     setSubmitting(false);
 
     if (!res.ok) {
-      setError(res.error ?? "No se pudo registrar el ingreso.");
+      setError(res.error ?? "No se pudo actualizar el estado de los equipos.");
       setConfirmMissingOpen(false);
       return;
     }
 
     setConfirmMissingOpen(false);
-    router.push(`/shows/${show.id}?cerrado=1`);
+    setRows(() => {
+      const next: Record<string, RowState> = {};
+      for (const it of items) {
+        next[it.id] = { addOk: 0, addDamaged: 0, damageNotes: "" };
+      }
+      return next;
+    });
+    setGeneralNotes("");
+    router.push(`/shows/${show.id}?actualizado=1`);
     router.refresh();
   }
 
   return (
-    <div className="space-y-6 pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/shows/${show.id}`}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Volver al show
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs text-muted-foreground">
-            {formatRemito(show.remito_number)}
-          </span>
-          <ShowStatusBadge status={show.status} />
-          <PunctualityBadge expectedReturnAt={show.expected_return_at} status={show.status} />
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Ingreso: {show.event_name}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {show.venue} · Retiró: {show.responsible_name} · Est. ingreso:{" "}
-            <span className="font-mono text-foreground">
-              {formatDateTime(show.expected_return_at)}
-            </span>
+          <h2 className="text-lg font-bold tracking-tight text-white">
+            Equipos del evento — Control de Salida y Regreso
+          </h2>
+          <p className="text-xs text-neutral-400">
+            Marcá las unidades a medida que regresan al depósito o cerrá el evento completo.
           </p>
         </div>
 
         <Button
           type="button"
-          size="lg"
-          variant="default"
+          size="default"
+          variant="info"
           onClick={returnAllOk}
-          className="h-12 w-full md:w-auto"
+          className="h-11 w-full sm:w-auto"
         >
-          <CheckCheck className="h-5 w-5" />
-          Devolver todo lo pendiente OK
+          <CheckCheck className="h-4 w-4" />
+          Marcar todo devuelto OK
         </Button>
       </div>
 
+      {/* Fecha de Ingreso / Egreso de referencia */}
+      <Card>
+        <CardContent className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:items-end">
+          <div className="space-y-1">
+            <Label>Fecha de Egreso (referencia)</Label>
+            <div className="flex h-11 items-center rounded-md border border-neutral-800 bg-black px-3 font-mono text-sm text-neutral-300">
+              {formatDateTime(show.checkout_at)}
+            </div>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="ci-return-date">Fecha y hora de Ingreso (devolución)</Label>
+            <Input
+              id="ci-return-date"
+              type="datetime-local"
+              value={actualReturnInput}
+              min={toLocalDateTimeInput(new Date(show.checkout_at))}
+              onChange={(e) => setActualReturnInput(e.target.value)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-500/45 bg-red-500/15 px-4 py-3 text-sm text-red-200">
+        <div className="flex items-center gap-2 rounded-md border border-red-500/50 bg-red-500/15 px-4 py-3 text-sm text-red-200">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
@@ -233,22 +262,25 @@ export function CheckinClient({ show }: { show: Show }) {
               key={it.id}
               className={
                 hasDamage
-                  ? "border-red-500/55 bg-red-950/15"
+                  ? "border-l-4 border-l-red-500"
                   : missing === 0
-                  ? "border-emerald-500/45 bg-emerald-950/10"
-                  : "border-border"
+                  ? "border-l-4 border-l-white"
+                  : "border-l-4 border-l-primary"
               }
             >
               <CardContent className="p-4 space-y-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <h3 className="text-base font-bold text-foreground">
+                    <h3 className="text-base font-bold text-white">
                       {it.equipment?.name ?? "Equipo"}
                     </h3>
-                    <p className="font-mono text-xs text-muted-foreground">
-                      {it.equipment?.sku_or_code} · Salió: {it.qty_out} · Ya devuelto:{" "}
+                    <p className="font-mono text-xs text-neutral-400">
+                      {it.equipment?.sku_or_code} · Salió: {it.qty_out} · Ya regresó:{" "}
                       {it.qty_returned_ok + it.qty_returned_damaged}
                     </p>
+                    {it.damage_notes && (
+                      <p className="mt-1 text-xs text-red-400">Falla previa: {it.damage_notes}</p>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Badge variant="info" className="font-mono">
@@ -256,7 +288,7 @@ export function CheckinClient({ show }: { show: Show }) {
                     </Badge>
                     {missing > 0 ? (
                       <Badge variant="danger" className="font-mono">
-                        Faltante / Sin devolver: {missing} u.
+                        Sin regresar: {missing} u.
                       </Badge>
                     ) : (
                       <Badge variant="success">Completo</Badge>
@@ -267,8 +299,8 @@ export function CheckinClient({ show }: { show: Show }) {
                 {/* Steppers táctiles grandes */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {/* Volvió OK */}
-                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                  <div className="rounded-md border border-neutral-800 bg-black p-3">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-white">
                       Volvió OK (→ Depósito)
                     </p>
                     <div className="flex items-center justify-between gap-2">
@@ -281,12 +313,12 @@ export function CheckinClient({ show }: { show: Show }) {
                       >
                         <Minus className="h-5 w-5" />
                       </Button>
-                      <span className="font-mono text-2xl font-bold text-emerald-300 tabular-nums">
+                      <span className="font-mono text-2xl font-bold text-white tabular-nums">
                         {r.addOk}
                       </span>
                       <Button
                         type="button"
-                        variant="default"
+                        variant="info"
                         size="touch"
                         onClick={() => updateRow(it.id, it.pending, { addOk: r.addOk + 1 })}
                         aria-label="Sumar OK"
@@ -296,11 +328,11 @@ export function CheckinClient({ show }: { show: Show }) {
                     </div>
                   </div>
 
-                  {/* Volvió Roto */}
-                  <div className="rounded-xl border border-red-500/35 bg-red-950/20 p-3">
-                    <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-red-300">
+                  {/* Volvió con falla */}
+                  <div className="rounded-md border border-neutral-800 bg-black p-3">
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-red-400">
                       <Wrench className="h-3.5 w-3.5" />
-                      Volvió Roto / Falla (→ Taller)
+                      Con Falla / Roto (→ Taller)
                     </p>
                     <div className="flex items-center justify-between gap-2">
                       <Button
@@ -314,7 +346,7 @@ export function CheckinClient({ show }: { show: Show }) {
                       >
                         <Minus className="h-5 w-5" />
                       </Button>
-                      <span className="font-mono text-2xl font-bold text-red-300 tabular-nums">
+                      <span className="font-mono text-2xl font-bold text-red-400 tabular-nums">
                         {r.addDamaged}
                       </span>
                       <Button
@@ -334,8 +366,8 @@ export function CheckinClient({ show }: { show: Show }) {
 
                 {/* Nota obligatoria de falla */}
                 {hasDamage && (
-                  <div className="space-y-2 rounded-xl border border-red-500/40 bg-red-950/25 p-3">
-                    <Label htmlFor={`dmg-${it.id}`} className="text-red-300">
+                  <div className="space-y-2 rounded-md border border-red-500/40 bg-red-950/20 p-3">
+                    <Label htmlFor={`dmg-${it.id}`} className="text-red-400">
                       Nota de falla obligatoria *
                     </Label>
                     <Input
@@ -359,7 +391,7 @@ export function CheckinClient({ show }: { show: Show }) {
                                 : chip,
                             })
                           }
-                          className="rounded-full border border-red-500/35 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-red-200 hover:bg-red-500/25"
+                          className="rounded border border-red-500/35 bg-black px-2.5 py-1 text-[11px] font-medium text-red-300 hover:bg-red-500/15"
                         >
                           + {chip}
                         </button>
@@ -373,10 +405,36 @@ export function CheckinClient({ show }: { show: Show }) {
         })}
       </div>
 
+      {/* Ítems ya completados previamente */}
+      {completedItems.length > 0 && (
+        <Card className="overflow-hidden">
+          <div className="border-b border-border bg-black px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            Ya regresaron completos ({completedItems.length})
+          </div>
+          <div className="divide-y divide-border/70">
+            {completedItems.map((it) => (
+              <div
+                key={it.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
+              >
+                <div>
+                  <p className="font-medium text-white">{it.equipment?.name ?? "Equipo"}</p>
+                  <p className="font-mono text-[11px] text-neutral-400">
+                    {it.equipment?.sku_or_code} · Salió: {it.qty_out} · OK: {it.qty_returned_ok}
+                    {it.qty_returned_damaged > 0 ? ` · Taller: ${it.qty_returned_damaged}` : ""}
+                  </p>
+                </div>
+                <Badge variant="success">OK</Badge>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {/* Observaciones generales */}
       <Card>
         <CardContent className="p-4 space-y-2">
-          <Label htmlFor="ci-notes">Observaciones del ingreso (opcional)</Label>
+          <Label htmlFor="ci-notes">Observaciones de actualización / regreso (opcional)</Label>
           <Textarea
             id="ci-notes"
             placeholder="Detalle de la descarga, camión, remito firmado, faltantes..."
@@ -387,17 +445,17 @@ export function CheckinClient({ show }: { show: Show }) {
       </Card>
 
       {/* Barra de acciones sticky */}
-      <Card className="border-emerald-500/35 bg-card/95 sticky bottom-20 lg:bottom-4 backdrop-blur shadow-2xl">
+      <Card className="border-neutral-700 bg-card sticky bottom-20 lg:bottom-4 shadow-2xl">
         <CardContent className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap gap-2 text-xs font-semibold">
             <Badge variant="success" className="font-mono">
               OK: +{summary.totalAddOk}
             </Badge>
             <Badge variant="danger" className="font-mono">
-              Rotos: +{summary.totalAddDmg}
+              Falla: +{summary.totalAddDmg}
             </Badge>
-            <Badge variant={summary.remainingAfter > 0 ? "warning" : "outline"} className="font-mono">
-              Sin devolver: {summary.remainingAfter}
+            <Badge variant={summary.remainingAfter > 0 ? "info" : "outline"} className="font-mono">
+              Pendientes: {summary.remainingAfter}
             </Badge>
           </div>
 
@@ -415,14 +473,13 @@ export function CheckinClient({ show }: { show: Show }) {
                 ) : (
                   <CheckCircle2 className="h-5 w-5" />
                 )}
-                Confirmar Ingreso y Cerrar Show OK
+                Guardar y Cerrar Evento OK
               </Button>
             ) : (
               <>
                 <Button
                   type="button"
                   size="lg"
-                  variant="warning"
                   disabled={submitting || summary.totalAddOk + summary.totalAddDmg === 0}
                   onClick={() => submitCheckin(false)}
                   className="h-12"
@@ -438,7 +495,7 @@ export function CheckinClient({ show }: { show: Show }) {
                   onClick={() => setConfirmMissingOpen(true)}
                   className="h-12"
                 >
-                  Cerrar Show con Faltantes
+                  Cerrar con Faltantes
                 </Button>
               </>
             )}
@@ -451,14 +508,14 @@ export function CheckinClient({ show }: { show: Show }) {
         open={confirmMissingOpen}
         onClose={() => setConfirmMissingOpen(false)}
         title="Confirmar cierre con faltantes"
-        description="Los equipos no devueltos se descontarán del stock total y quedarán registrados como FALTANTE en la auditoría."
+        description="Los equipos que no regresaron se descontarán del stock total y quedarán registrados como FALTANTE en el log."
       >
         <div className="space-y-4">
-          <div className="rounded-xl border border-red-500/45 bg-red-950/30 p-4 space-y-2">
-            <p className="text-sm font-semibold text-red-200">
+          <div className="rounded-md border border-red-500/40 bg-red-950/20 p-4 space-y-2">
+            <p className="text-sm font-semibold text-red-300">
               Equipos que quedarán como faltantes:
             </p>
-            <ul className="space-y-1 text-xs text-red-100">
+            <ul className="space-y-1 text-xs text-red-200">
               {summary.missingList.map((m) => (
                 <li key={m.name} className="flex justify-between">
                   <span>{m.name}</span>

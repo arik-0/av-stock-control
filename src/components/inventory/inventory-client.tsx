@@ -365,7 +365,7 @@ export function InventoryClient({
           <p className="mt-1 text-sm text-muted-foreground">
             {activeItems.length} ítems activos
             {isAdmin && archivedCount > 0 ? ` · ${archivedCount} archivado(s)` : ""} · Tocá{" "}
-            <span className="font-semibold text-blue-300">En Show</span> para ver en qué evento
+            <span className="font-semibold text-primary">En Evento</span> para ver en qué evento
             está cada equipo.
           </p>
         </div>
@@ -411,24 +411,26 @@ export function InventoryClient({
             <p className="mt-1 text-2xl font-bold tabular-nums">{totals.total}</p>
           </CardContent>
         </Card>
-        <Card className="border-emerald-500/30 bg-emerald-950/15">
+        <Card className="border-l-2 border-l-white">
           <CardContent className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wider text-emerald-300">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
               En Depósito
             </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-300">{totals.avail}</p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-white">{totals.avail}</p>
           </CardContent>
         </Card>
-        <Card className="border-blue-500/30 bg-blue-950/15">
+        <Card className="border-l-2 border-l-primary">
           <CardContent className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wider text-blue-300">En Show</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-blue-300">{totals.out}</p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">En Evento</p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-primary">{totals.out}</p>
           </CardContent>
         </Card>
-        <Card className="border-red-500/30 bg-red-950/15">
+        <Card className="border-l-2 border-l-red-500">
           <CardContent className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wider text-red-300">En Taller</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-red-300">{totals.dmg}</p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              En Taller
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-red-400">{totals.dmg}</p>
           </CardContent>
         </Card>
       </div>
@@ -473,16 +475,16 @@ export function InventoryClient({
       <Card className="hidden md:block overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-slate-950/60 text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="border-b border-border bg-zinc-950 text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-semibold">Equipo / Identificación</th>
                 <th className="px-4 py-3 font-semibold">Categoría</th>
                 <th className="px-4 py-3 text-center font-semibold">Total</th>
-                <th className="px-4 py-3 text-center font-semibold text-emerald-300">
+                <th className="px-4 py-3 text-center font-semibold text-white">
                   En Depósito
                 </th>
-                <th className="px-4 py-3 text-center font-semibold text-blue-300">En Show</th>
-                <th className="px-4 py-3 text-center font-semibold text-red-300">En Taller</th>
+                <th className="px-4 py-3 text-center font-semibold text-primary">En Evento</th>
+                <th className="px-4 py-3 text-center font-semibold text-red-400">En Taller</th>
                 {isAdmin && <th className="px-4 py-3 text-right font-semibold">Acciones</th>}
               </tr>
             </thead>
@@ -501,7 +503,7 @@ export function InventoryClient({
                   <tr
                     key={item.id}
                     className={`transition-colors hover:bg-accent/40 ${
-                      !item.is_active ? "opacity-65 bg-slate-950/35" : ""
+                      !item.is_active ? "opacity-65 bg-zinc-950/50" : ""
                     }`}
                   >
                     <td className="px-4 py-3">
@@ -550,7 +552,7 @@ export function InventoryClient({
                         <button
                           type="button"
                           onClick={() => setSelectedItem(item)}
-                          className="inline-flex items-center gap-1 rounded-full border border-blue-500/50 bg-blue-500/20 px-3 py-0.5 font-mono text-sm font-bold text-blue-200 transition-colors hover:bg-blue-500/35"
+                          className="inline-flex items-center gap-1 rounded border border-primary/50 bg-primary/15 px-3 py-0.5 font-mono text-sm font-bold text-primary transition-colors hover:bg-primary/25"
                         >
                           {item.qty_out}
                         </button>
@@ -660,7 +662,7 @@ export function InventoryClient({
                 </p>
               </div>
               <div className="grid grid-cols-4 gap-2 text-center">
-                <div className="rounded-lg bg-slate-950/60 py-2">
+                <div className="rounded bg-zinc-950 py-2">
                   <p className="text-[10px] text-muted-foreground">Total</p>
                   <p className="font-mono text-base font-bold">{item.qty_total}</p>
                 </div>
@@ -674,18 +676,18 @@ export function InventoryClient({
                   type="button"
                   disabled={item.qty_out === 0}
                   onClick={() => item.qty_out > 0 && setSelectedItem(item)}
-                  className={`rounded-lg py-2 ${
+                  className={`rounded py-2 ${
                     item.qty_out > 0
-                      ? "bg-blue-500/20 ring-1 ring-blue-500/40"
-                      : "bg-slate-950/60"
+                      ? "bg-primary/15 ring-1 ring-primary/40"
+                      : "bg-black"
                   }`}
                 >
-                  <p className="text-[10px] text-blue-300">En Show</p>
-                  <p className="font-mono text-base font-bold text-blue-300">{item.qty_out}</p>
+                  <p className="text-[10px] text-primary">En Evento</p>
+                  <p className="font-mono text-base font-bold text-primary">{item.qty_out}</p>
                 </button>
                 <div
-                  className={`rounded-lg py-2 ${
-                    item.qty_damaged > 0 ? "bg-red-500/20" : "bg-slate-950/60"
+                  className={`rounded py-2 ${
+                    item.qty_damaged > 0 ? "bg-red-500/15" : "bg-zinc-950"
                   }`}
                 >
                   <p className="text-[10px] text-red-300">Taller</p>
@@ -741,7 +743,7 @@ export function InventoryClient({
       {/* Kits Prearmados */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <Boxes className="h-5 w-5 text-emerald-400" />
+          <Boxes className="h-5 w-5 text-primary" />
           <h2 className="text-lg font-bold tracking-tight">
             Kits prearmados ({initialKits.length})
           </h2>
@@ -822,7 +824,7 @@ export function InventoryClient({
               selectedItem.allocations.map((alloc) => (
                 <div
                   key={alloc.show_id}
-                  className="rounded-xl border border-border bg-slate-950/60 p-4 space-y-2"
+                  className="rounded-md border border-border bg-zinc-950 p-4 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs text-muted-foreground">
@@ -878,11 +880,11 @@ export function InventoryClient({
       >
         <form onSubmit={handleSaveEquipment} className="space-y-4">
           {editingEq && (
-            <div className="rounded-xl border border-border bg-slate-950/60 p-3 text-xs space-y-1.5">
+            <div className="rounded-md border border-border bg-zinc-950 p-3 text-xs space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-muted-foreground">
                   Comprometido ahora:{" "}
-                  <strong className="text-blue-300">En Show: {editingEq.qty_out}</strong> ·{" "}
+                  <strong className="text-primary">En Evento: {editingEq.qty_out}</strong> ·{" "}
                   <strong className="text-red-300">En Taller: {editingEq.qty_damaged}</strong>
                 </span>
                 <Badge variant="outline" className="font-mono">
@@ -899,7 +901,7 @@ export function InventoryClient({
                   {previewAvailable} u.
                 </span>
                 {eqForm.qty_total !== editingEq.qty_total && previewAvailable >= 0 && (
-                  <span className="ml-2 text-[11px] text-violet-300">
+                  <span className="ml-2 text-[11px] text-orange-300">
                     (Se registrará movimiento AJUSTE_STOCK)
                   </span>
                 )}
@@ -1047,7 +1049,7 @@ export function InventoryClient({
       >
         {deleteEqTarget && (
           <div className="space-y-4">
-            <div className="flex items-start gap-3 rounded-xl border border-red-500/45 bg-red-950/30 p-4 text-sm text-red-200">
+            <div className="flex items-start gap-3 rounded-md border border-red-500/40 bg-red-950/20 p-4 text-sm text-red-200">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
               <div className="space-y-1">
                 <p className="font-semibold">
@@ -1117,7 +1119,7 @@ export function InventoryClient({
             />
           </div>
 
-          <div className="space-y-2 rounded-xl border border-border bg-slate-950/50 p-3">
+          <div className="space-y-2 rounded-md border border-border bg-zinc-950 p-3">
             <Label>Agregar equipos al kit</Label>
             <div className="flex gap-2">
               <Select

@@ -53,6 +53,7 @@ const updateKitSchema = kitSchema.extend({
 function revalidateInventoryPaths() {
   revalidatePath("/");
   revalidatePath("/inventario");
+  revalidatePath("/eventos/nuevo");
   revalidatePath("/egresos/nuevo");
   revalidatePath("/taller");
   revalidatePath("/shows");

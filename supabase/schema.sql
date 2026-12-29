@@ -347,6 +347,12 @@ CREATE POLICY shows_select_policy ON public.shows
   FOR SELECT TO authenticated
   USING (public.get_my_role() IN ('admin', 'operador'));
 
+DROP POLICY IF EXISTS shows_update_dates_policy ON public.shows;
+CREATE POLICY shows_update_dates_policy ON public.shows
+  FOR UPDATE TO authenticated
+  USING (public.get_my_role() IN ('admin', 'operador'))
+  WITH CHECK (public.get_my_role() IN ('admin', 'operador'));
+
 DROP POLICY IF EXISTS show_items_select_policy ON public.show_items;
 CREATE POLICY show_items_select_policy ON public.show_items
   FOR SELECT TO authenticated

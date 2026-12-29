@@ -29,7 +29,7 @@ export function buildWhatsAppSummary(params: {
     });
 
   const lines = [
-    `*REMITO DE SALIDA ${formatRemito(params.remitoNumber)}*`,
+    `*MARTI GRUPO S.R.L — REMITO ${formatRemito(params.remitoNumber)}*`,
     `Show: ${params.eventName}`,
     `Venue: ${params.venue}`,
     `Retira: ${params.responsibleName}`,

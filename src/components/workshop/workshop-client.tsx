@@ -129,29 +129,29 @@ export function WorkshopClient({
           </p>
         </div>
 
-        <div className="flex rounded-xl border border-border bg-card p-1">
+        <div className="flex rounded-md border border-border bg-card p-1">
           <button
             type="button"
             onClick={() => setTab("taller")}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`flex items-center gap-2 rounded px-4 py-2 text-sm font-semibold transition-colors ${
               tab === "taller"
-                ? "bg-red-500/20 text-red-200"
+                ? "bg-zinc-800 text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Wrench className="h-4 w-4" />
+            <Wrench className="h-4 w-4 text-red-400" />
             Taller ({damagedItems.reduce((s, e) => s + e.qty_damaged, 0)})
           </button>
           <button
             type="button"
             onClick={() => setTab("historial")}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`flex items-center gap-2 rounded px-4 py-2 text-sm font-semibold transition-colors ${
               tab === "historial"
-                ? "bg-emerald-500/20 text-emerald-200"
+                ? "bg-zinc-800 text-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <History className="h-4 w-4" />
+            <History className="h-4 w-4 text-primary" />
             Historial ({movements.length})
           </button>
         </div>
@@ -183,7 +183,7 @@ export function WorkshopClient({
             </Card>
           ) : (
             damagedItems.map((eq) => (
-              <Card key={eq.id} className="border-red-500/45 bg-red-950/15">
+              <Card key={eq.id} className="border-l-4 border-l-red-500">
                 <CardContent className="p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -310,7 +310,7 @@ export function WorkshopClient({
             </CardHeader>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-y border-border bg-slate-950/60 text-xs uppercase tracking-wider text-muted-foreground">
+                <thead className="border-y border-border bg-zinc-950 text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Fecha</th>
                     <th className="px-4 py-3 font-semibold">Tipo</th>
@@ -346,7 +346,7 @@ export function WorkshopClient({
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         {m.show_remito_number && (
-                          <span className="mr-2 font-mono text-emerald-300">
+                          <span className="mr-2 font-mono text-orange-300">
                             {formatRemito(m.show_remito_number)}
                           </span>
                         )}
